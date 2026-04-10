@@ -9,5 +9,5 @@
 #   $PINENTRY_QT      Qt6 のダイアログ。複数行の説明文をそのまま表示できる
 #   $PINENTRY_TTY     端末に素朴に出す
 
-GUI_PINENTRY=$PINENTRY_QT
+GUI_PINENTRY=$PINENTRY_TTY
 TTY_PINENTRY=$PINENTRY_TTY
