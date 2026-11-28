@@ -644,15 +644,6 @@ return {
     end
   },
   {
-    'editorconfig/editorconfig-vim',
-    enabled = true and not vim.g.vscode,
-    config = function()
-      vim.cmd [[
-        let g:EditorConfig_max_line_indicator = 'exceeding'
-      ]]
-    end,
-  },
-  {
     'numToStr/FTerm.nvim',
     enabled = true and not vim.g.vscode,
     event = "VeryLazy",

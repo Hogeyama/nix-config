@@ -75,3 +75,29 @@ vim.api.nvim_create_autocmd("FileChangedShellPost", {
     vim.api.nvim_echo({ { "File changed on disk. Buffer reloaded.", "WarningMsg" } }, false, {})
   end,
 })
+
+-- EditorConfig は本体組み込み (0.9+) を使う。組み込みは max_line_length を
+-- textwidth に反映するだけなので、editorconfig-vim の
+-- max_line_indicator = 'exceeding' 相当 (上限を超えた部分を ColorColumn で塗る) を足す。
+do
+  local ec = require('editorconfig')
+  local orig = ec.properties.max_line_length
+  ec.properties.max_line_length = function(bufnr, val, opts)
+    orig(bufnr, val, opts)
+    vim.b[bufnr].editorconfig_max_line_length = vim.bo[bufnr].textwidth
+  end
+  local function update_match()
+    if vim.w.editorconfig_exceeding_match then
+      pcall(vim.fn.matchdelete, vim.w.editorconfig_exceeding_match)
+      vim.w.editorconfig_exceeding_match = nil
+    end
+    local n = vim.b.editorconfig_max_line_length
+    if n and n > 0 then
+      vim.w.editorconfig_exceeding_match = vim.fn.matchadd('ColorColumn', '\\%' .. (n + 1) .. 'v.\\+', 100)
+    end
+  end
+  vim.api.nvim_create_autocmd({ 'BufWinEnter', 'WinEnter', 'BufEnter' }, {
+    group = vim.api.nvim_create_augroup('editorconfig_exceeding', {}),
+    callback = update_match,
+  })
+end
