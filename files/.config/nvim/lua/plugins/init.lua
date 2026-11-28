@@ -803,10 +803,6 @@ return {
     end
   },
   {
-    'godlygeek/tabular',
-    enabled = true,
-  },
-  {
     -- コメントは本体の gc/gcc (0.10+) を使う。ts-context-commentstring は
     -- tsx/vue のようにノードで commentstring が変わる言語のために残す。
     'JoosepAlviste/nvim-ts-context-commentstring',
@@ -1043,10 +1039,6 @@ return {
     "GCBallesteros/jupytext.nvim",
     enabled = not is_light_mode and not vim.g.vscode,
     config = true,
-  },
-  {
-    'mateuszwieloch/automkdir.nvim',
-    enabled = not is_light_mode and not vim.g.vscode,
   },
   {
     'MattesGroeger/vim-bookmarks',

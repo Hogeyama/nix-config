@@ -101,3 +101,13 @@ do
     callback = update_match,
   })
 end
+
+-- 保存時に親ディレクトリが無ければ作る (automkdir.nvim 相当)
+vim.api.nvim_create_autocmd('BufWritePre', {
+  group = vim.api.nvim_create_augroup('auto_mkdir', {}),
+  callback = function(args)
+    if vim.bo[args.buf].buftype ~= '' or args.match:match('^%w[%w+.-]*://') then return end
+    local dir = vim.fs.dirname(vim.fs.abspath(args.match))
+    if not vim.uv.fs_stat(dir) then vim.fn.mkdir(dir, 'p') end
+  end,
+})
