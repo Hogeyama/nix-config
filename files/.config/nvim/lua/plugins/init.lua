@@ -1284,8 +1284,15 @@ return {
       -- [Common]
       -- [[diagnostic]]
       vim.diagnostic.config({
+        -- 同じ行の診断は重要度順 (sign / numhl が warn で上書きされない)
+        severity_sort = true,
+        -- カーソル行以外は 1 行の virtual_text、カーソル行は全件を virtual_lines で展開
         virtual_text = {
           prefix = "",
+          current_line = false,
+        },
+        virtual_lines = {
+          current_line = true,
         },
       })
       vim.keymap.set('n', '[d', function() vim.diagnostic.jump({ count = -1, float = true }) end,
@@ -1335,24 +1342,6 @@ return {
           }
           vim.diagnostic.open_float(nil, opts)
         end)
-        -- クライアントごとに呼ばれるので、同じバッファに重複して登録しない
-        local diag_float_group = vim.api.nvim_create_augroup('lsp_diagnostic_float', { clear = false })
-        vim.api.nvim_clear_autocmds({ group = diag_float_group, buffer = bufnr })
-        vim.api.nvim_create_autocmd("CursorHold", {
-          group = diag_float_group,
-          buffer = bufnr,
-          callback = function()
-            local opts = {
-              severity_sort = true,
-              source = true,
-              scope = 'cursor',
-              border = 'rounded',
-              prefix = ' ',
-              focusable = false, -- important
-            }
-            vim.diagnostic.open_float(nil, opts)
-          end
-        })
         -- require("workspace-diagnostics").populate_workspace_diagnostics(client, bufnr)
         -- 重いので一旦無効化
         client.server_capabilities.codeLensProvider = false
