@@ -22,9 +22,6 @@ return {
           select = {
             action = nil, -- nil to use default put action
           },
-          telescope = {
-            mappings = nil, -- nil to use default mappings
-          },
         },
         system_clipboard = {
           sync_with_ring = true,
@@ -39,6 +36,8 @@ return {
         },
       }
       vim.cmd [[set clipboard+=unnamedplus]]
+      -- ヤンク履歴 (vim.ui.select 経由で fzf-lua が出る)
+      vim.keymap.set("n", "P", "<Cmd>YankyRingHistory<CR>", { desc = "Yank history" })
     end,
   },
   {
@@ -208,49 +207,11 @@ return {
           }
         },
       })
+      -- vim.ui.select を fzf-lua で出す (旧 telescope-ui-select の dropdown 相当の大きさ)
+      require("fzf-lua").register_ui_select({
+        winopts = { height = 0.4, width = 0.5, row = 0.4 },
+      })
     end
-  },
-  {
-    'nvim-telescope/telescope.nvim',
-    event = "VeryLazy",
-    enabled = true and not vim.g.vscode,
-    config = function()
-      require('telescope').setup {
-        defaults = {
-          mappings = {
-            i = {
-              ["<Esc>"] = require('telescope.actions').close,
-              ["<Tab>"] = require('telescope.actions').move_selection_next,
-              ["<S-Tab>"] = require('telescope.actions').move_selection_previous,
-              ["<C-Space>"] = require('telescope.actions').toggle_selection
-            },
-          },
-        },
-        extensions = {
-          fzf = {
-            fuzzy = true,
-            override_generic_sorter = true,
-            override_file_sorter = true,
-            case_mode = "smart_case",
-          },
-          ["ui-select"] = {
-            require("telescope.themes").get_dropdown {}
-          }
-        }
-      }
-      require('telescope').load_extension('fzf')
-      require("telescope").load_extension("ui-select")
-      require("telescope").load_extension("yank_history")
-      vim.keymap.set("n", "P", "<Cmd>Telescope yank_history<CR>")
-    end,
-    dependencies = {
-      { 'gbprod/yanky.nvim' },
-      {
-        'nvim-telescope/telescope-fzf-native.nvim',
-        build = 'make'
-      },
-      { 'nvim-telescope/telescope-ui-select.nvim' },
-    },
   },
   {
     'stevearc/resession.nvim',
@@ -1057,14 +1018,52 @@ return {
   {
     "johmsalas/text-case.nvim",
     enabled = not is_light_mode and not vim.g.vscode,
-    dependencies = { "nvim-telescope/telescope.nvim" },
     config = function()
       require("textcase").setup({})
-      require("telescope").load_extension("textcase")
     end,
     keys = {
       "ga",
-      { "ga.", "<cmd>TextCaseOpenTelescope<CR>", mode = { "n", "v" }, desc = "Telescope" },
+      {
+        -- TextCaseOpenTelescope 相当を vim.ui.select で出す
+        "ga.",
+        function()
+          local methods = require("strings.repeat.methods")
+          local utils = require("textcase.shared.utils")
+          local api = require("textcase").api
+          local enabled = require("textcase.plugin.presets").options.enabled_methods_set
+          local mode = vim.api.nvim_get_mode().mode
+          local visual = mode ~= "n"
+          if visual then
+            methods.state.telescope_previous_visual_region =
+                utils.get_visual_region(0, true, nil, utils.get_mode_at_operator(mode))
+            vim.api.nvim_feedkeys(vim.keycode("<Esc>"), "nx", false)
+          end
+          local items = {}
+          for _, m in ipairs({
+            api.to_upper_case, api.to_lower_case, api.to_snake_case, api.to_dash_case,
+            api.to_title_dash_case, api.to_constant_case, api.to_dot_case, api.to_comma_case,
+            api.to_phrase_case, api.to_camel_case, api.to_pascal_case, api.to_title_case,
+            api.to_path_case,
+          }) do
+            if enabled[m.method_name] then
+              if visual then
+                table.insert(items, { label = "Convert to " .. m.desc, run = methods.visual, method = m.method_name })
+              else
+                table.insert(items, { label = "Convert to " .. m.desc, run = methods.current_word, method = m.method_name })
+                table.insert(items, { label = "LSP rename to " .. m.desc, run = methods.lsp_rename, method = m.method_name })
+              end
+            end
+          end
+          vim.ui.select(items, {
+            prompt = "Text Case",
+            format_item = function(item) return item.label end,
+          }, function(choice)
+            if choice then choice.run(choice.method) end
+          end)
+        end,
+        mode = { "n", "v" },
+        desc = "Text case",
+      },
     },
   },
   {
@@ -2003,11 +2002,11 @@ return {
     ft = "markdown",
     config = function()
       if vim.env.OBSIDIAN_REST_API_KEY ~= nil then
-        require("obsidian-bridge").setup()
+        require("obsidian-bridge").setup({ picker = "fzf_lua" })
       end
     end,
     dependencies = {
-      "nvim-telescope/telescope.nvim",
+      "ibhagwan/fzf-lua",
       "nvim-lua/plenary.nvim",
     },
   },
