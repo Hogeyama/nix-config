@@ -504,14 +504,6 @@ return {
     end,
     dependencies = {
       { 'nvim-treesitter/nvim-treesitter-context' },
-      {
-        'JoosepAlviste/nvim-ts-context-commentstring',
-        config = function()
-          require('ts_context_commentstring').setup {
-            enable_autocmd = false,
-          }
-        end
-      },
     },
   },
   {
@@ -800,41 +792,39 @@ return {
     enabled = true,
   },
   {
-    'numToStr/Comment.nvim',
+    -- コメントは本体の gc/gcc (0.10+) を使う。ts-context-commentstring は
+    -- tsx/vue のようにノードで commentstring が変わる言語のために残す。
+    'JoosepAlviste/nvim-ts-context-commentstring',
     event = "VeryLazy",
-    enabled = true,
-    dependencies = { 'JoosepAlviste/nvim-ts-context-commentstring' },
     config = function()
-      local pre_hook = require('ts_context_commentstring.integrations.comment_nvim').create_pre_hook()
-      require('Comment').setup({
-        ---Add a space b/w comment and the line
-        padding = true,
-        ---Whether the cursor should stay at its position
-        sticky = true,
-        ---Lines to be ignored while (un)comment
-        ignore = nil,
-        ---LHS of toggle mappings in NORMAL mode
-        toggler = { line = ',,', block = ',<' },
-        ---LHS of operator-pending mappings in NORMAL and VISUAL mode
-        opleader = { line = ',,', block = ',<' },
-        ---LHS of extra mappings
-        extra = {
-          ---Add comment on the line above
-          above = 'gcO',
-          ---Add comment on the line below
-          below = 'gco',
-          ---Add comment at the end of line
-          eol = ',>',
-        },
-        pre_hook = function(ctx)
-          -- なんかうまく動かない
-          if vim.opt.filetype:get() == "haskell" then
-            return
+      require('ts_context_commentstring').setup { enable_autocmd = false }
+      local get_option = vim.filetype.get_option
+      ---@diagnostic disable-next-line: duplicate-set-field
+      vim.filetype.get_option = function(filetype, option)
+        if option == 'commentstring' then
+          local cs = require('ts_context_commentstring.internal').calculate_commentstring()
+          if cs then return cs end
+        end
+        return get_option(filetype, option)
+      end
+      vim.keymap.set('n', ',,', 'gcc', { remap = true, desc = 'Toggle comment line' })
+      vim.keymap.set('x', ',,', 'gc', { remap = true, desc = 'Toggle comment' })
+      -- 上下にコメント行を追加して挿入モードへ
+      local function comment_line(open_cmd)
+        return function()
+          local left, right = vim.bo.commentstring:match('^(.-)%%s(.-)$')
+          if not left then return end
+          left, right = vim.trim(left), vim.trim(right)
+          local keys = open_cmd .. left .. ' '
+          if right ~= '' then
+            keys = keys .. ' ' .. right .. string.rep('<C-g>U<Left>', #right + 1)
           end
-          pre_hook(ctx)
-        end,
-      })
-    end
+          vim.api.nvim_feedkeys(vim.keycode(keys), 'n', false)
+        end
+      end
+      vim.keymap.set('n', 'gco', comment_line('o'), { desc = 'Add comment below' })
+      vim.keymap.set('n', 'gcO', comment_line('O'), { desc = 'Add comment above' })
+    end,
   },
   {
     'machakann/vim-sandwich',
