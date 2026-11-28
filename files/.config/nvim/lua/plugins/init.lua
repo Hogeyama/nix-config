@@ -748,31 +748,32 @@ return {
         function() require("flash").treesitter() end,
         desc = "Flash Treesitter",
       },
+      -- hop.nvim の hint_words 相当: 画面内の単語の先頭 (r) / 末尾 (R) にラベルを出して飛ぶ
+      {
+        "r",
+        mode = { "n", "x", "o" },
+        function()
+          require("flash").jump({
+            search = { mode = "search", max_length = 0 },
+            label = { after = { 0, 0 } },
+            pattern = [[\<\k]],
+          })
+        end,
+        desc = "Flash to word start",
+      },
+      {
+        "R",
+        mode = { "n", "x", "o" },
+        function()
+          require("flash").jump({
+            search = { mode = "search", max_length = 0 },
+            label = { after = { 0, 0 } },
+            pattern = [[\k\>]],
+          })
+        end,
+        desc = "Flash to word end",
+      },
     },
-  },
-  {
-    'smoka7/hop.nvim',
-    enabled = true,
-    config = function()
-      require 'hop'.setup()
-      vim.keymap.set('', 'r', function()
-        require 'hop'.hint_words({
-          current_line_only = false,
-          hint_position = require 'hop.hint'.HintPosition.BEGIN,
-          multi_windows = false,
-        })
-      end, { remap = true })
-      vim.keymap.set('', 'R', function()
-        require 'hop'.hint_words({
-          current_line_only = false,
-          hint_position = require 'hop.hint'.HintPosition.END,
-          multi_windows = false,
-        })
-      end, { remap = true })
-      vim.cmd [[
-        nnoremap cw cw
-      ]]
-    end
   },
   {
     'chrisgrieser/nvim-spider',
@@ -785,6 +786,8 @@ return {
       vim.keymap.set({ "n", "o", "x" }, "e", "<cmd>lua require('spider').motion('e')<CR>", { desc = "Spider-e" })
       vim.keymap.set({ "n", "o", "x" }, "W", "<cmd>lua require('spider').motion('b')<CR>", { desc = "Spider-b" })
       vim.keymap.set({ "n", "o", "x" }, "E", "<cmd>lua require('spider').motion('ge')<CR>", { desc = "Spider-ge" })
+      -- cw は spider の w ではなく本来の cw (= ce) のままにする
+      vim.keymap.set("n", "cw", "cw", { noremap = true })
     end
   },
   {
