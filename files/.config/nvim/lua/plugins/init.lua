@@ -6,7 +6,6 @@ local use_copilot = vim.env.NVIM_COPILOT == "1"
 
 return {
   { 'nvim-lua/plenary.nvim' },
-  { 'nvim-lua/popup.nvim' },
   { 'MunifTanjim/nui.nvim' },
   {
     'gbprod/yanky.nvim',
@@ -549,7 +548,6 @@ return {
     end,
     dependencies = {
       { 'gitsigns.nvim' },
-      { 'neogit' },
     },
   },
   {
@@ -747,16 +745,6 @@ return {
     end,
   },
   {
-    'lukas-reineke/indent-blankline.nvim',
-    enabled = false,
-    main = "ibl",
-    opts = {
-      scope = {
-        enabled = false,
-      },
-    },
-  },
-  {
     'folke/flash.nvim',
     enabled = true,
     event = "VeryLazy",
@@ -883,86 +871,12 @@ return {
     }
   },
   {
-    'nanozuki/tabby.nvim',
-    enabled = false,
-    -- enabled = not is_light_mode and not vim.g.vscode and not is_inside_vscode,
-    config = function()
-      vim.opt.sessionoptions = 'curdir,folds,globals,help,tabpages,terminal,winsize'
-      local api = require('tabby.module.api')
-      local buf_name = require('tabby.feature.buf_name')
-      local theme = {
-        fill = 'TabLineFill',
-        sep = 'TabLine',
-        head = 'TabLine',
-        current_tab = 'TabLineSel',
-        tab = 'TabLine',
-        win = 'TabLine',
-      }
-      require('tabby.tabline').set(function(line)
-        return {
-          {
-            { '  ', hl = theme.head },
-          },
-          line.tabs().foreach(function(tab)
-            local hl = tab.is_current() and theme.current_tab or theme.tab
-            return {
-              line.sep(' ', hl, theme.sep),
-              tab.name(),
-              tab.close_btn(''),
-              hl = hl,
-              margin = ' ',
-            }
-          end),
-          line.spacer(),
-          line.wins_in_tab(line.api.get_current_tab()).foreach(function(win)
-            return {
-              line.sep(' ', theme.win, theme.sep),
-              win.is_current() and '' or '',
-              win.buf_name(),
-              hl = theme.win,
-              margin = ' ',
-            }
-          end),
-        }
-      end, {
-        tab_name = {
-          name_fallback = function(tabid)
-            local wins = api.get_tab_wins(tabid)
-            local cur_win = api.get_tab_current_win(tabid)
-            local name = ''
-            if api.is_float_win(cur_win) then
-              name = '[Floating]'
-            else
-              name = buf_name.get(cur_win)
-            end
-            if #wins > 1 then
-              name = string.format('%s…', name)
-            end
-            return name
-          end,
-        },
-        buf_name = {
-          mode = 'unique'
-        }
-      })
-    end,
-  },
-  {
     'AndrewRadev/linediff.vim',
     enabled = true and not vim.g.vscode,
   },
   {
     'kana/vim-metarw',
     enabled = not is_light_mode and not vim.g.vscode,
-  },
-  {
-    'rhysd/clever-f.vim',
-    enabled = false,
-    config = function()
-      vim.cmd [[
-      let g:clever_f_smart_case = 1
-    ]]
-    end
   },
   {
     'haya14busa/vim-asterisk',
@@ -1349,75 +1263,7 @@ return {
       },
     },
   },
-  {
-    'nvim-pack/nvim-spectre',
-    enabled = false,
-    config = function()
-      vim.keymap.set('n', '<leader>S', '<cmd>lua require("spectre").toggle()<CR>', {
-        desc = "Toggle Spectre"
-      })
-      vim.keymap.set('n', '<leader>sw', '<cmd>lua require("spectre").open_visual({select_word=true})<CR>', {
-        desc = "Search current word"
-      })
-      vim.keymap.set('v', '<leader>sw', '<esc><cmd>lua require("spectre").open_visual()<CR>', {
-        desc = "Search current word"
-      })
-      vim.keymap.set('n', '<leader>sp', '<cmd>lua require("spectre").open_file_search({select_word=true})<CR>', {
-        desc = "Search on current file"
-      })
-    end,
-    dependencies = {
-      'nvim-lua/plenary.nvim',
-    },
-  },
   -- [Git]
-  {
-    'NeogitOrg/neogit',
-    enabled = false,
-    config = function()
-      require("neogit").setup {
-        disable_signs = false,
-        disable_hint = false,
-        disable_context_highlighting = false,
-        disable_commit_confirmation = true,
-        auto_refresh = true,
-        sort_branches = "-committerdate",
-        disable_builtin_notifications = false,
-        use_telescope = true,
-        use_magit_keybindings = false,
-        kind = "replace",
-        console_timeout = 2000,
-        auto_show_console = true,
-        remember_settings = true,
-        use_per_project_settings = false,
-        ignored_settings = {},
-        popup = {
-          kind = "vsplit",
-        },
-        status = {
-          recent_commit_count = 50,
-        },
-        integrations = {
-          diffview = true,
-          fzf_lua = true,
-        },
-        mappings = {
-          status = {
-          },
-          finder = {
-          }
-        },
-      }
-      vim.cmd [[
-        nnoremap <Leader>g :Neogit<CR>
-        autocmd FileType NeogitStatus       setlocal foldmethod=diff
-        autocmd FileType NeogitCommitReview setlocal foldmethod=diff
-      ]]
-    end,
-    dependencies = {
-      { 'iceberg.vim' },
-    },
-  },
   {
     'sindrets/diffview.nvim',
     event = "VeryLazy",
@@ -2057,34 +1903,12 @@ return {
     'vmchale/dhall-vim',
     enabled = not is_light_mode and not vim.g.vscode,
   },
-  -- [[Rust]]
-  {
-    'rust-lang/rust.vim',
-    enabled = not is_light_mode and not vim.g.vscode,
-  },
-  -- [[GraphQL]]
-  {
-    'jparise/vim-graphql',
-    enabled = not is_light_mode and not vim.g.vscode,
-  },
   -- [[nix]]
   {
     'LnL7/vim-nix',
     enabled = not is_light_mode and not vim.g.vscode,
   },
   -- [[Markdown]]
-  {
-    'preservim/vim-markdown',
-    enabled = false,
-    config = function()
-      vim.g.vim_markdown_folding_disabled = 1
-      vim.g.vim_markdown_new_list_item_indent = 2
-      vim.api.nvim_create_autocmd({ 'FileType' }, {
-        pattern = 'markdown',
-        command = "set nowrap",
-      })
-    end
-  },
   {
     'MeanderingProgrammer/render-markdown.nvim',
     enabled = not is_light_mode and not vim.g.vscode,
@@ -2238,17 +2062,6 @@ return {
         autocmd BufEnter *.redmine set ft=redminewiki
       ]]
     end
-  },
-  -- [[just]]
-  {
-    "NoahTheDuke/vim-just",
-    enabled = not is_light_mode and not vim.g.vscode,
-    ft = { "just" },
-  },
-  -- [[vue]]
-  {
-    'posva/vim-vue',
-    enabled = not is_light_mode and not vim.g.vscode,
   },
   {
     "mhanberg/output-panel.nvim",
