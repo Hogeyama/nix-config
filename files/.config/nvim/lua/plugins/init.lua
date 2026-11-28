@@ -1314,7 +1314,7 @@ return {
           end
         end
         bmap('n', '<C-h>', function() vim.lsp.buf.hover({ border = 'rounded' }) end)
-        bmap('n', '<C-j>', function() require('trouble').first("definitions") end)
+        bmap('n', '<C-j>', function() require('trouble').first("lsp_definitions") end)
         -- 定義をプレビューで覗く (1 件でも飛ばずに一覧を出す)
         bmap('n', '<C-k>', function() require('fzf-lua').lsp_definitions({ jump1 = false }) end)
         bmap('n', '<C-l>a', require("actions-preview").code_actions)
@@ -1680,18 +1680,6 @@ return {
     config = function()
       require('trouble').setup {
         auto_refresh = false,
-        modes = {
-          definitions = {
-            mode = 'lsp_definitions',
-            filter = function(items)
-              return vim.tbl_filter(function(item)
-                -- volarとts_ls with vue/typescript-pluginの出すitemが重複するので
-                -- volarの方を削除する
-                return item.item.client ~= 'volar'
-              end, items)
-            end,
-          },
-        }
       }
     end,
   },
