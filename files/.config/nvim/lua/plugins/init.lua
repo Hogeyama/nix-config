@@ -321,6 +321,16 @@ return {
         },
       })
       require('mini.pairs').setup()
+      -- vim-sandwich 互換: sa/sd/sr と、開き括弧でも内側に空白を入れない
+      require('mini.surround').setup({
+        custom_surroundings = {
+          ['('] = { input = { '%b()', '^.().*().$' }, output = { left = '(', right = ')' } },
+          ['['] = { input = { '%b[]', '^.().*().$' }, output = { left = '[', right = ']' } },
+          ['{'] = { input = { '%b{}', '^.().*().$' }, output = { left = '{', right = '}' } },
+          ['<'] = { input = { '%b<>', '^.().*().$' }, output = { left = '<', right = '>' } },
+        },
+      })
+      vim.keymap.set('x', 's', [[:<C-u>lua MiniSurround.add('visual')<CR>]], { silent = true, desc = 'Add surrounding' })
       require('mini.trailspace').setup()
       require('mini.bracketed').setup()
       require('mini.starter').setup({
@@ -828,15 +838,6 @@ return {
       vim.keymap.set('n', 'gco', comment_line('o'), { desc = 'Add comment below' })
       vim.keymap.set('n', 'gcO', comment_line('O'), { desc = 'Add comment above' })
     end,
-  },
-  {
-    'machakann/vim-sandwich',
-    enabled = true,
-    config = function()
-      vim.cmd [[
-        vmap s <Plug>(operator-sandwich-add)
-      ]]
-    end
   },
   {
     'nvim-lualine/lualine.nvim',
