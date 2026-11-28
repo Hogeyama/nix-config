@@ -99,3 +99,13 @@ vim.api.nvim_create_autocmd({ "BufNewFile", "BufRead" }, {
     vim.bo.filetype = "nu"
   end,
 })
+
+-- 外からSIGWINCHを受けたら、端末にin-band resize(mode 2048)をかけ直させる。
+-- 端末は有効にした時点のサイズを送り返すので、描画が今のサイズに揃う。
+-- herdrのペインを閉じてshpoolに再attachしたときに、herdr-scratchが送ってくる。
+vim.api.nvim_create_autocmd({ "Signal" }, {
+  pattern = { "SIGWINCH" },
+  callback = function()
+    vim.api.nvim_ui_send("\27[?2048h")
+  end,
+})

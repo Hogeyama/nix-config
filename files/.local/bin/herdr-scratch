@@ -1,0 +1,37 @@
+#!/usr/bin/env bash
+# herdrのprefix+fから呼ぶ。呼び出し元ペインごとのshpoolセッションにattachする。
+set -euo pipefail
+
+# scratch shellの中でもう一度押されたら、そのペインを閉じる。
+# shpool attachが死ぬだけなので、シェルはセッションに残る。
+if herdr pane process-info --pane "${HERDR_ACTIVE_PANE_ID:?}" |
+	jq -e '[.result.process_info.foreground_processes[] | select(.name == "shpool" and (.argv | index("attach")))] | length > 0' >/dev/null; then
+	herdr pane close "$HERDR_ACTIVE_PANE_ID" >/dev/null
+	exit 0
+fi
+
+session="herdr-${HERDR_ACTIVE_PANE_ID}"
+
+# 再attachすると、Neovimは前のペインのサイズのまま描画し続ける。
+# Neovimはin-band resize(mode 2048)を有効にするとSIGWINCHを無視するが、
+# このモードは閉じたペインの端末にかかっていたので、新しいペインはサイズを知らせない。
+# attachが済んだらセッション内のNeovimのサーバー(--embed)にSIGWINCHを送り、
+# Signal autocmdでmode 2048をかけ直させる(lua/config/commands.lua)。
+# サーバーはsetsidされていて、端末からのSIGWINCHは届かない。
+notify_nvim() {
+	local i p
+	for ((i = 0; i < 50; i++)); do
+		if shpool list | awk -v s="$session" '$1 == s && $NF == "attached" { found = 1 } END { exit !found }'; then
+			break
+		fi
+		sleep 0.1
+	done
+	for p in $(pgrep -x nvim); do
+		tr '\0' '\n' <"/proc/$p/environ" 2>/dev/null | grep -qxF "SHPOOL_SESSION_NAME=$session" || continue
+		tr '\0' '\n' <"/proc/$p/cmdline" 2>/dev/null | grep -qxF -- --embed || continue
+		kill -WINCH "$p" 2>/dev/null || true
+	done
+}
+notify_nvim </dev/null >/dev/null 2>&1 &
+
+exec shpool attach -d . "$session"
