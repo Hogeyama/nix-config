@@ -1327,12 +1327,6 @@ return {
         local bmap = function(mode, key, cmd)
           vim.keymap.set(mode, key, cmd, { noremap = true, silent = true, buf = bufnr })
         end
-        local format = function()
-          require 'conform'.format({
-            timeout_ms = 10000,
-            lsp_fallback = true,
-          })
-        end
         local trouble = function(mode, focus)
           return function()
             if focus then
@@ -1346,8 +1340,6 @@ return {
         bmap('n', '<C-j>', function() require('trouble').first("definitions") end)
         bmap('n', '<C-k>', '<cmd>Lspsaga peek_definition<CR>')
         bmap('n', '<C-l>a', require("actions-preview").code_actions)
-        bmap('n', '<C-l>f', format)
-        bmap('v', '<C-l>f', format)
         bmap('n', '<C-l>q', trouble('diagnostics', false))
         bmap('n', '<C-l>o', trouble('symbols', false))
         bmap('n', '<C-l>i', trouble('lsp_implementations', true))
@@ -1660,7 +1652,7 @@ return {
               "typescript-language-server",
               "tailwindcss-language-server",
               "yaml-language-server",
-              -- [null-ls]
+              -- [formatter / linter]
               "actionlint",
               "black",
               "hadolint",
@@ -1690,21 +1682,36 @@ return {
         event = "VeryLazy",
         config = function()
           vim.g.format_on_save_enabled = true
+          -- prettier は LSP (eslint/biome 等) のフォーマットの後に走らせる。
+          -- biome/deno のプロジェクトでは prettier は使わない。
+          local prettier = { "prettier", lsp_format = "first" }
+          local prettier_fts = {
+            "javascript", "javascriptreact", "typescript", "typescriptreact",
+            "json", "jsonc", "yaml", "css", "scss", "html", "vue",
+          }
+          local formatters_by_ft = { just = { "just" } }
+          for _, ft in ipairs(prettier_fts) do formatters_by_ft[ft] = prettier end
           require("conform").setup({
+            formatters_by_ft = formatters_by_ft,
+            formatters = {
+              prettier = {
+                condition = function(_, ctx)
+                  return vim.fs.root(ctx.dirname, { "biome.json", "biome.jsonc", "deno.json" }) == nil
+                end,
+              },
+            },
+            -- filetype ごとの lsp_format が効くよう、format() には直接渡さない
+            default_format_opts = { lsp_format = "prefer" },
             format_on_save = function()
-              if vim.b.format_on_save_enabled ~= nil then
-                return vim.b.format_on_save_enabled and {
-                  timeout_ms = 500,
-                  lsp_format = "prefer",
-                } or nil
-              else
-                return vim.g.format_on_save_enabled and {
-                  timeout_ms = 500,
-                  lsp_format = "prefer",
-                } or nil
-              end
+              local enabled = vim.b.format_on_save_enabled
+              if enabled == nil then enabled = vim.g.format_on_save_enabled end
+              return enabled and { timeout_ms = 500 } or nil
             end,
           })
+          -- LSP の無いバッファ (yaml, justfile 等) でも使えるようグローバルに置く
+          vim.keymap.set({ 'n', 'v' }, '<C-l>f', function()
+            require('conform').format({ timeout_ms = 10000 })
+          end, { desc = 'Format' })
           vim.api.nvim_create_user_command('FormatToggle', function()
             vim.g.format_on_save_enabled = not vim.g.format_on_save_enabled
           end, {})
@@ -1725,48 +1732,23 @@ return {
         end,
       },
       {
-        'nvimtools/none-ls.nvim',
-        enabled = not is_light_mode and not vim.g.vscode,
+        'mfussenegger/nvim-lint',
         config = function()
-          local null_ls = require("null-ls")
-          null_ls.setup {
-            log_level = "trace",
-            on_attach = vim.g.lsp_default_on_attach,
-            default_timeout = 50000,
-            root_dir = function()
-              return nil
-            end,
-            sources = {
-              -- [diagnostics]
-              null_ls.builtins.diagnostics.actionlint,
-              null_ls.builtins.diagnostics.hadolint,
-              -- null_ls.builtins.diagnostics.yamllint,
-              -- [formatter]
-              null_ls.builtins.formatting.just,
-              null_ls.builtins.formatting.prettier.with({
-                condition = function(utils)
-                  return not utils.root_has_file({ "biome.json", "biome.jsonc", "deno.json" })
-                end,
-                filetypes = {
-                  "javascript",
-                  "javascriptreact",
-                  "typescript",
-                  "typescriptreact",
-                  "json",
-                  "jsonc",
-                  "yaml",
-                  "css",
-                  "scss",
-                  "html",
-                  "vue",
-                },
-              }),
-              -- [code_action]
-              null_ls.builtins.code_actions.gitrebase,
-            }
+          local lint = require('lint')
+          lint.linters_by_ft = {
+            dockerfile = { 'hadolint' },
           }
+          vim.api.nvim_create_autocmd({ 'BufReadPost', 'BufWritePost', 'InsertLeave' }, {
+            group = vim.api.nvim_create_augroup('nvim_lint', {}),
+            callback = function(args)
+              lint.try_lint()
+              -- actionlint は GitHub Actions の workflow だけに掛ける
+              if vim.api.nvim_buf_get_name(args.buf):match('/%.github/workflows/[^/]+%.ya?ml$') then
+                lint.try_lint('actionlint')
+              end
+            end,
+          })
         end,
-        dependencies = { "plenary.nvim" },
       },
       { 'aznhe21/actions-preview.nvim' },
       { "artemave/workspace-diagnostics.nvim" },
