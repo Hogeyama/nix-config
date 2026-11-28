@@ -80,13 +80,6 @@ vim.api.nvim_create_autocmd({ "FileType" }, {
 })
 
 vim.api.nvim_create_autocmd({ "FileType" }, {
-  pattern = { "just" },
-  callback = function()
-    -- vim.cmd [[TSBufEnable highlight]]
-  end,
-})
-
-vim.api.nvim_create_autocmd({ "FileType" }, {
   pattern = { "json" },
   callback = function()
     vim.opt_local.conceallevel = 0

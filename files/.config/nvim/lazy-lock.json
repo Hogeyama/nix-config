@@ -62,6 +62,5 @@
   "vim-metarw": { "branch": "master", "commit": "2599b113275ac5820a735a01dbb5477e673ca105" },
   "vim-nix": { "branch": "master", "commit": "7235c7ce2cea530cb6b59bc3e46d4bfe917d15c8" },
   "vim-syntax-redminewiki": { "branch": "master", "commit": "215de61f9fd740aee110b40b06c1aebeb61fe814" },
-  "workspace-diagnostics.nvim": { "branch": "main", "commit": "a35321d8401878cc9558e357acfd0da58b582739" },
   "yanky.nvim": { "branch": "main", "commit": "020c22d0cfa60358569e49d1d7b91630f175aef0" }
 }

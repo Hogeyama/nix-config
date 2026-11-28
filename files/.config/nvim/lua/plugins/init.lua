@@ -359,7 +359,6 @@ return {
     priority = 1000,
     lazy = false,
     opts = {
-      words = { enabled = true },
       scratch = { ft = function() return "markdown" end },
       indent = {
         scope = { enabled = false },
@@ -803,10 +802,6 @@ return {
     'dbridges/vim-markdown-runner',
     enabled = not is_light_mode,
     config = function()
-      -- vim.cmd [[
-      --   autocmd FileType markdown nnoremap <buffer> <Leader>q :MarkdownRunnerInsert<CR>
-      --   autocmd FileType markdown nnoremap <buffer> <Leader>w :MarkdownRunner<CR>
-      -- ]]
       vim.g.markdown_runners = {
         mermaid = function(src)
           local n = os.tmpname()
@@ -1342,41 +1337,8 @@ return {
           }
           vim.diagnostic.open_float(nil, opts)
         end)
-        -- require("workspace-diagnostics").populate_workspace_diagnostics(client, bufnr)
-        -- 重いので一旦無効化
-        client.server_capabilities.codeLensProvider = false
-        client.server_capabilities.documentHighlightProvider = false
-        -- Highlight symbol under cursor
-        -- https://github.com/neovim/nvim-lspconfig/wiki/UI-customization#highlight-symbol-under-cursor
-        if client.server_capabilities.documentHighlightProvider then
-          vim.api.nvim_create_augroup('lsp_document_highlight', {
-            clear = false
-          })
-          vim.api.nvim_clear_autocmds({
-            buffer = bufnr,
-            group = 'lsp_document_highlight',
-          })
-          vim.api.nvim_create_autocmd({ 'CursorHold', 'CursorHoldI' }, {
-            group = 'lsp_document_highlight',
-            buffer = bufnr,
-            callback = vim.lsp.buf.document_highlight,
-          })
-          vim.api.nvim_create_autocmd('CursorMoved', {
-            group = 'lsp_document_highlight',
-            buffer = bufnr,
-            callback = vim.lsp.buf.clear_references,
-          })
-        end
-        if client.server_capabilities.codeLensProvider then
-          vim.lsp.codelens.enable(true, { bufnr = bufnr })
-        end
-        -- hack for yamlls.
-        -- https://github.com/redhat-developer/yaml-language-server/issues/486#issuecomment-1046792026
-        if client.name == "yamlls" then
-          client.server_capabilities.documentFormattingProvider = true
-        end
         -- preffer prettier
-        if client.name == "ts_ls" or client.name == "jsonls" then
+        if client.name == "ts_ls" then
           client.server_capabilities.documentFormattingProvider = false
         end
       end
@@ -1574,7 +1536,6 @@ return {
         },
       })
       enable_lsp('dhall_lsp_server')
-      -- enable_lsp('jsonls')
       enable_lsp('rust_analyzer', {
         settings = {
           ['rust-analyzer'] = {
@@ -1591,7 +1552,6 @@ return {
       enable_lsp('gopls')
       enable_lsp('graphql')
       enable_lsp('pyright')
-      -- enable_lsp('yamlls')
       enable_lsp('dockerls')
       enable_lsp('sqlls')
       enable_lsp('gradle_ls')
@@ -1607,23 +1567,18 @@ return {
               "copilot-language-server", -- native inline completion (vim.lsp.inline_completion)
               "bash-language-server",
               "dhall-lsp",
-              "diagnostic-languageserver",
               "dockerfile-language-server",
               "eslint-lsp",
               "gradle-language-server",
               "graphql-language-service-cli",
-              "json-lsp",
               "lua-language-server",
               "pyright",
               "typescript-language-server",
               "tailwindcss-language-server",
-              "yaml-language-server",
               -- [formatter / linter]
               "actionlint",
-              "black",
               "hadolint",
               "prettier",
-              "yamllint",
             },
             auto_update = false,
             run_on_start = true,
@@ -1633,13 +1588,7 @@ return {
         dependencies = {
           {
             'mason-org/mason.nvim',
-            opts = {
-              -- registries = {
-              --   -- 'github:Hogeyama/jdtls-mason-registry',
-              --   'github:nvim-java/mason-registry',
-              --   'github:mason-org/mason-registry',
-              -- },
-            }
+            opts = {}
           },
         },
       },
@@ -1717,7 +1666,6 @@ return {
         end,
       },
       { 'aznhe21/actions-preview.nvim' },
-      { "artemave/workspace-diagnostics.nvim" },
       {
         "folke/neoconf.nvim",
         config = function()
