@@ -1337,12 +1337,14 @@ return {
         end
         bmap('n', '<C-h>', function() vim.lsp.buf.hover({ border = 'rounded' }) end)
         bmap('n', '<C-j>', function() require('trouble').first("definitions") end)
-        bmap('n', '<C-k>', '<cmd>Lspsaga peek_definition<CR>')
+        -- 定義をプレビューで覗く (1 件でも飛ばずに一覧を出す)
+        bmap('n', '<C-k>', function() require('fzf-lua').lsp_definitions({ jump1 = false }) end)
         bmap('n', '<C-l>a', require("actions-preview").code_actions)
         bmap('n', '<C-l>q', trouble('diagnostics', false))
         bmap('n', '<C-l>o', trouble('symbols', false))
         bmap('n', '<C-l>i', trouble('lsp_implementations', true))
-        bmap('n', '<C-l>r', '<cmd>Lspsaga finder<CR>')
+        -- 定義・参照・実装をまとめて (旧 Lspsaga finder)
+        bmap('n', '<C-l>r', function() require('fzf-lua').lsp_finder() end)
         bmap('n', '<C-l>h', function() vim.lsp.buf.signature_help({ border = 'rounded' }) end)
         bmap('n', '<C-l>R', vim.lsp.buf.rename)
         bmap('n', '<C-l>l', vim.lsp.codelens.run)
@@ -1781,37 +1783,11 @@ return {
     end,
   },
   {
-    'nvimdev/lspsaga.nvim',
-    event = "VeryLazy",
+    -- パンくずリスト (旧 lspsaga の symbol_in_winbar)
+    'Bekaboo/dropbar.nvim',
     enabled = not is_light_mode and not vim.g.vscode,
-    config = function()
-      require('lspsaga').setup({
-        request_timeout = 1000,
-        ui = {
-          border = 'rounded'
-        },
-        lightbulb = {
-          sign = false,
-          virtual_text = false,
-        },
-        symbol_in_winbar = {
-          enable = true,
-        },
-        finder = {
-          keys = {
-            toggle_or_open = '<CR>',
-            shuttle = 'zl',
-            quit = { 'q', '<ESC>' },
-          },
-        },
-        outline = {
-          keys = {
-            toggle_or_jump = '<CR>',
-            quit = "q",
-          },
-        }
-      })
-    end,
+    event = "VeryLazy",
+    opts = {},
   },
   {
     'j-hui/fidget.nvim',
