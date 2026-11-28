@@ -544,53 +544,25 @@ return {
           types = {},
           operators = {},
         },
-        color_overrides = {},
-        custom_highlights = {},
-        integrations = {
-          cmp = false,
-          gitsigns = true,
-          nvimtree = true,
-          treesitter = true,
-          snacks = true,
-          mini = {
-            enabled = true,
-            indentscope_color = "",
-          },
-          dropbar = {
-            enabled = false,
-          },
-          fidget = true,
-          hop = true,
-          markdown = true,
-          dap = true,
-          dap_ui = true,
-        },
+        -- lazy.nvim のプラグイン一覧から integration を自動で有効にする
+        auto_integrations = true,
+        custom_highlights = function(c)
+          local darken = require("catppuccin.utils.colors").darken
+          return {
+            -- フロートの枠は控えめに
+            FloatBorder = { fg = c.surface2, bg = c.mantle },
+            LspCodeLens = { fg = c.overlay0 },
+            Folded = { fg = c.overlay1, bg = c.none },
+            -- 診断のある行番号を severity 色で塗る (signs.numhl から参照)
+            DiagnosticLineNrError = { fg = c.red, bg = darken(c.red, 0.25, c.base), bold = true },
+            DiagnosticLineNrWarn = { fg = c.yellow, bg = darken(c.yellow, 0.25, c.base), bold = true },
+            DiagnosticLineNrInfo = { fg = c.sky, bg = darken(c.sky, 0.25, c.base), bold = true },
+            DiagnosticLineNrHint = { fg = c.teal, bg = darken(c.teal, 0.25, c.base), bold = true },
+          }
+        end,
       }
-      vim.cmd [[
-        set background=dark
-        set termguicolors
-        colorscheme catppuccin
-        hi! Pmenu                         guibg=None guifg=cyan
-        hi! Folded                        guibg=None
-        hi! LineNr                        guibg=None
-        hi! MatchParen                    guibg=black guifg=#dadada
-        hi! FloatBorder                   guibg=None  guifg=#555555 "LSPのCursorHold
-        hi! FloatermBorder                guibg=None  guifg=cyan
-        hi! DiagnosticSignInfo            guibg=None
-        hi! DiagnosticSignWarn            guibg=None
-        hi! LspCodeLens                   guibg=None  guifg=#555555
-        hi! LspReferenceRead              guibg=black
-        hi! LspReferenceText              guibg=black
-        hi! LspReferenceWrite             guibg=black
-        hi! LspSagaCodeActionBorder       guibg=None  guifg=#555555
-
-        hi! DiagnosticLineNrError guibg=#51202A guifg=#FF0000 gui=bold
-        hi! DiagnosticLineNrWarn  guibg=#51412A guifg=#FFA500 gui=bold
-        hi! DiagnosticLineNrInfo  guibg=#1E535D guifg=#00FFFF gui=bold
-        hi! DiagnosticLineNrHint  guibg=#1E205D guifg=#0000FF gui=bold
-
-        hi! ContextVt             guibg=None    guifg=#444444
-      ]]
+      vim.o.background = "dark"
+      vim.cmd.colorscheme("catppuccin")
       -- 0.12 から :sign define では diagnostic の sign を設定できない
       local S = vim.diagnostic.severity
       vim.diagnostic.config({
@@ -799,6 +771,10 @@ return {
     'nvim-lualine/lualine.nvim',
     enabled = not is_light_mode and not vim.g.vscode,
     opts = {
+      options = {
+        component_separators = "",
+        section_separators = { left = "", right = "" },
+      },
       sections = {
         -- default + copilot
         -- native モードは copilot.lua を読まない (copilot-lualine が依存) ので外す
