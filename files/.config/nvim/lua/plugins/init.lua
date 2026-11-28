@@ -746,6 +746,8 @@ return {
         multi_window = false,
         smart_case = true,
       },
+      -- ラベルは小文字だけ (大文字ラベルは Shift が要って押しにくい)
+      label = { uppercase = false },
       modes = {
         char = { enabled = true },
         search = { enabled = false },
