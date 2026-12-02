@@ -109,6 +109,7 @@ in
     stateVersion = "22.11";
     # 収録sizeは24/30/36/48。
     pointerCursor = {
+      enable = true;
       package = pkgs.graphite-cursors;
       name = "graphite-dark";
       size = 48;
@@ -159,7 +160,6 @@ in
       google-cloud-sdk
       gopls
       gron
-      hadolint
       herdr
       hr
       htop
@@ -389,7 +389,7 @@ in
         "--cycle"
       ];
       # Ctrl-R 専用
-      historyWidgetOptions = [
+      historyWidget.options = [
         "--scheme=history"
         "--preview 'echo {2..} | bat --color=always -pl bash'" # 選択中コマンドの全文をプレビュー
         "--preview-window='down:3:wrap'"
