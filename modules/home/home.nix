@@ -982,6 +982,11 @@ in
     # 設定本体は files/.config/hypr/main.lua（編集可能なシンボリックリンク）に置き、
     # home-manager 生成の hyprland.lua から dofile する。
     configType = "lua";
+    # セッションの systemd ターゲットと環境変数の投入は uwsm が担う。
+    # home-manager の連携は起動時に hyprland-session.target を stop→start するが、
+    # Hyprland 0.57 の uwsm セッションではその直後に Hyprland が SIGTERM を受けて終了する。
+    # 各サービスは graphical-session.target にぶら下がっているので、このターゲットは不要。
+    systemd.enable = false;
     extraConfig = ''
       dofile(os.getenv("HOME") .. "/.config/hypr/main.lua")
     '';
