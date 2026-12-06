@@ -286,6 +286,8 @@ in
       # hl.monitor(= nwg-displaysが書くmonitors.lua)による位置指定が一切通らなくなる。
       # nwg-displaysで調整したいときに止められるよう、drunから叩けるようにしておく。
       # xdg.desktopEntriesはxdg.enableにgateされていて今は無効なので、home.fileで直接置く。
+      # karukanのシステム辞書。省略時の探索先(データディレクトリのdict.bin)に置く。
+      ".local/share/karukan-im/dict.bin".source = "${pkgs.karukan-dict}/dict.bin";
       ".local/share/applications/kanshi-stop.desktop".text = ''
         [Desktop Entry]
         Type=Application
