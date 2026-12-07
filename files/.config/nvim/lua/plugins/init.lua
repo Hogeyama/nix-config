@@ -870,6 +870,25 @@ return {
     },
   },
   {
+    -- ローカルの llama-server (home.nix の systemd user service) による FIM 補完。
+    -- Copilot とゴーストテキストが二重に出るので、NVIM_COPILOT=1 のときは使わない。
+    'ggml-org/llama.vim',
+    enabled = not vim.g.vscode and not use_copilot,
+    event = "InsertEnter",
+    init = function()
+      vim.g.llama_config = {
+        show_info = 0,
+        -- 以下は挿入モードのマッピング。<leader> (",") 始まりのままだと ',' を打つたびに
+        -- timeoutlen 待たされ、<C-H> は候補表示中のバックスペースを奪うので外す。
+        -- 受け入れは <Tab> (全体) と <S-Tab> (1行) で、候補が出ている間だけ buffer-local に張られる。
+        keymap_fim_trigger = "",
+        keymap_fim_accept_word = "",
+        keymap_fim_next = "",
+        keymap_fim_prev = "",
+      }
+    end,
+  },
+  {
     'folke/lazydev.nvim',
     enabled = not vim.g.vscode,
     ft = "lua",

@@ -1020,6 +1020,19 @@ in
         UMask = "0022";
       };
     };
+    # llama.vim (Neovim) のローカル FIM 補完用。プリセットは Qwen2.5-Coder 1.5B Q8_0 を
+    # 初回起動時に ~/.cache/huggingface へ取得する。ポートは llama.vim の既定 (8012) に合わせる。
+    # GPU が Intel iGPU (GT1) だけなので CPU で動かす。i9-12900 で約 20 tok/s。
+    # 3B は速度が半分程度になる見込みで、補完の待ち時間が気になるので 1.5B にしている。
+    # スレッド数を 8/16/24 と変えても速度はほぼ変わらない (メモリ帯域律速) ので既定のまま。
+    services.llama-server = {
+      Unit.Description = "llama.cpp server for local code completion";
+      Service = {
+        ExecStart = "${pkgs.llama-cpp}/bin/llama-server --fim-qwen-1.5b-default --host 127.0.0.1 --port 8012";
+        Restart = "on-failure";
+      };
+      Install.WantedBy = [ "default.target" ];
+    };
   };
   xdg = {
     # hyprlandにsession変数を渡す
