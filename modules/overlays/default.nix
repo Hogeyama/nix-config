@@ -66,7 +66,6 @@ let
       crit = inputs.crit.packages.${system}.default;
 
       chatgpt = final.callPackage ./chatgpt { };
-      herdr = final.callPackage ./herdr { };
       fcitx5-karukan = final.callPackage ./karukan { };
       karukan-dict = final.callPackage ./karukan/dict.nix { };
       mo = import ./mo { inherit (final) fetchurl stdenvNoCC autoPatchelfHook; };
