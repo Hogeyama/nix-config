@@ -84,6 +84,8 @@
     enable = true;
     settings = {
       PasswordAuthentication = false;
+      # With UsePAM, keyboard-interactive still prompts for the password
+      KbdInteractiveAuthentication = false;
     };
     extraConfig = ''
       ClientAliveInterval 30
