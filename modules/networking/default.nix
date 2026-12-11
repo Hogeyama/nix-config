@@ -1,5 +1,7 @@
 { pkgs, ... }:
 {
+  imports = [ ./v6mig-gateway.nix ];
+
   networking = {
     # wpa_supplicant is enabled and DBus-controlled by NetworkManager
     # (networking.networkmanager sets wireless.enable since nixos-26.05).
