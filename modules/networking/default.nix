@@ -1,6 +1,9 @@
 { pkgs, ... }:
 {
-  imports = [ ./v6mig-gateway.nix ];
+  imports = [
+    ./ssh-from-pi.nix
+    ./v6mig-gateway.nix
+  ];
 
   networking = {
     # wpa_supplicant is enabled and DBus-controlled by NetworkManager
