@@ -1,0 +1,14 @@
+[Unit]
+Description=Claude Code Remote Control
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+WorkingDirectory=%h/work
+Environment=PATH=%h/.local/bin:/usr/local/bin:/usr/bin:/bin
+ExecStart=%h/.local/bin/claude remote-control --name raspi
+Restart=always
+RestartSec=30
+
+[Install]
+WantedBy=default.target

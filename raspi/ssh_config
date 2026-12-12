@@ -1,0 +1,7 @@
+Host pc
+  HostName 192.168.11.4
+  User hogeyama
+  IdentityFile ~/.ssh/id_ed25519_pc
+  IdentitiesOnly yes
+  StrictHostKeyChecking yes
+  ControlPath ~/.ssh/cm-%C

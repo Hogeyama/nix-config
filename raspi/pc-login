@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+# pc-login CODE: open a shared SSH connection to the PC with a TOTP code.
+# `ssh pc ...` then reuses it without asking. The connection closes after an
+# hour, once any command still running on it has finished.
+set -euo pipefail
+
+if ssh -O check pc 2>/dev/null; then
+  echo "already connected"
+  exit 0
+fi
+[[ ${1:-} =~ ^([0-9]{6}|[0-9]{8})$ ]] || { echo "usage: pc-login CODE" >&2; exit 2; }
+
+# ssh runs SSH_ASKPASS to answer the prompt, since there is no terminal here.
+askpass=$(mktemp)
+trap 'rm -f "$askpass"' EXIT
+printf '#!/bin/sh\nprintf "%%s\\n" "$PC_LOGIN_CODE"\n' > "$askpass"
+chmod 700 "$askpass"
+
+PC_LOGIN_CODE=$1 SSH_ASKPASS=$askpass SSH_ASKPASS_REQUIRE=force \
+  ssh -f -o ControlMaster=yes -o ControlPersist=no -o NumberOfPasswordPrompts=1 \
+  -o ConnectTimeout=10 pc sleep 3600 </dev/null >/dev/null
+ssh -O check pc
