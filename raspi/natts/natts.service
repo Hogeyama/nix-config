@@ -5,9 +5,12 @@ After=network-online.target
 
 [Service]
 # wlan0: the default route leads into the v6mig tunnel, not to the router.
-ExecStart=/usr/local/bin/natts --udp-target 127.0.0.1:51820 --listen :30000 --interface wlan0
-# CF_API_TOKEN and TARGET_FQDN; readable by root only.
+ExecStart=/usr/local/bin/natts --interface wlan0
+# TARGET_FQDN. Kept out of the repository, which is public.
 EnvironmentFile=/etc/natts/env
+# The file belongs to root; systemd shows this service a copy.
+LoadCredential=cf-token:/etc/natts/cf-token
+Environment=CF_API_TOKEN_FILE=%d/cf-token
 Restart=always
 RestartSec=5
 DynamicUser=yes
