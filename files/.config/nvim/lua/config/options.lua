@@ -54,6 +54,83 @@ else
   pcall(function() require('vim._core.ui2').enable({}) end)
 end
 
+-- クリップボードへの書き込みを自前で行う。目的は次の 2 つ。
+-- 1. ターミナルバッファから yank したとき、画面幅の折り返しで入った改行を取り除く。
+-- 2. SSH 先と herdr の中では OSC 52 で手元の端末のクリップボードに書く。
+-- clipboard=unnamedplus を設定していると (plugins/init.lua) 組み込みの自動検出が働かない。
+-- SSH_TTY は tmux の update-environment の既定に含まれないので SSH_CONNECTION も見る。
+-- herdr のペインの環境変数は herdr サーバー起動時のもので、SSH 越しに接続していても
+-- SSH_CONNECTION があるとは限らない。OSC 52 なら herdr が操作中のクライアントに転送する。
+local in_ssh = vim.env.SSH_TTY or vim.env.SSH_CONNECTION
+local use_osc52 = in_ssh or vim.env.HERDR_ENV
+-- ローカルの herdr では、他のアプリとやりとりできるように OSC 52 と併用する。
+local use_wl = not in_ssh and vim.env.WAYLAND_DISPLAY
+    and vim.fn.executable('wl-copy') == 1 and vim.fn.executable('wl-paste') == 1
+if not vim.g.vscode and (use_osc52 or use_wl) then
+  local osc52 = require('vim.ui.clipboard.osc52')
+  local wl_args = { ['+'] = {}, ['*'] = { '--primary' } }
+
+  -- OSC 52 での読み取りは端末や tmux が応答しないと待たされるので使わない。
+  -- wl-paste で読めなければ、p では最後に yank した内容を返す。
+  local cache = { ['+'] = { { '' }, 'v' }, ['*'] = { { '' }, 'v' } }
+
+  -- 行の幅がちょうど端末の桁数なら、次の行は折り返しの続きとみなしてつなげる。
+  -- 本当にその位置で改行されていた場合は誤判定になるが、諦めている。
+  local function unwrap(lines, regtype)
+    if vim.bo.buftype ~= 'terminal' or regtype:sub(1, 1) == '\22' then return lines end
+    -- signcolumn などがあると、端末の桁数はその分だけウィンドウ幅より狭い。
+    local win = vim.fn.getwininfo(vim.api.nvim_get_current_win())[1]
+    local width = win.width - win.textoff
+    local res, continued = {}, false
+    for _, line in ipairs(lines) do
+      -- 行単位の yank では末尾に空文字列が付く。それを含め、空行はつなげない。
+      if continued and line ~= '' then
+        res[#res] = res[#res] .. line
+      else
+        table.insert(res, line)
+      end
+      continued = vim.fn.strdisplaywidth(line) >= width
+    end
+    return res
+  end
+
+  local function copy(reg)
+    local send = osc52.copy(reg)
+    return function(lines, regtype)
+      lines = unwrap(lines, regtype)
+      cache[reg] = { lines, regtype }
+      if use_wl then
+        -- wl-copy は裏に残り続けるので、出力をパイプにすると wait が終わらない。
+        vim.system(vim.list_extend({ 'wl-copy' }, wl_args[reg]), {
+          stdin = table.concat(lines, '\n'),
+          stdout = false,
+          stderr = false,
+        }):wait(1000)
+      end
+      if use_osc52 then send(lines) end
+    end
+  end
+
+  local function paste(reg)
+    return function()
+      if not use_wl then return cache[reg] end
+      local res = vim.system(vim.list_extend({ 'wl-paste', '--no-newline' }, wl_args[reg])):wait(1000)
+      if res.code ~= 0 or res.stdout == table.concat(cache[reg][1], '\n') then
+        return cache[reg]
+      end
+      local lines = vim.split(res.stdout, '\n', { plain = true })
+      return { lines, #lines > 1 and lines[#lines] == '' and 'V' or 'v' }
+    end
+  end
+
+  vim.g.clipboard = {
+    -- 'OSC 52' ちょうどだと yanky.nvim が + を使わなくなるので避ける。
+    name = not use_osc52 and 'wl-clipboard' or use_wl and 'OSC 52 + wl-clipboard' or 'OSC 52 (copy only)',
+    copy = { ['+'] = copy('+'), ['*'] = copy('*') },
+    paste = { ['+'] = paste('+'), ['*'] = paste('*') },
+  }
+end
+
 -- 1. 外部でファイルが変更されたら自動的に読み込み直す（未保存の変更がない場合）
 vim.opt.autoread = true
 
