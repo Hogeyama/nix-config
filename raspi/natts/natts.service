@@ -1,0 +1,25 @@
+[Unit]
+Description=Reach WireGuard through the home router's NAT
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+# wlan0: the default route leads into the v6mig tunnel, not to the router.
+ExecStart=/usr/local/bin/natts --udp-target 127.0.0.1:51820 --listen :30000 --interface wlan0
+# CF_API_TOKEN and TARGET_FQDN; readable by root only.
+EnvironmentFile=/etc/natts/env
+Restart=always
+RestartSec=5
+DynamicUser=yes
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+CapabilityBoundingSet=
+
+[Install]
+WantedBy=multi-user.target
