@@ -236,6 +236,7 @@ in
       slurp
       grim
       slurp
+      socat
       wl-clipboard
       wofi
       swayidle
