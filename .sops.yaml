@@ -18,3 +18,12 @@ creation_rules:
           - *home
           - *homewin
           - *work
+  # The key that signs the natts Android app: ~/repo/natts/android/.android.
+  # Without it an installed app cannot be updated. To restore it, run:
+  #   SOPS_AGE_KEY=$(sudo ssh-to-age -private-key -i /etc/ssh/ssh_host_ed25519_key) \
+  #     sops decrypt --output debug.keystore secrets/natts-android.keystore
+  - path_regex: secrets/natts-android\.keystore
+    key_groups:
+      - age:
+          - *home
+          - *homewin
