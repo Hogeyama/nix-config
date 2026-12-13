@@ -28,6 +28,12 @@ stdenv.mkDerivation (finalAttrs: {
     hash = "sha256-fZHr2hObJ2me73jcXFvBYaJLE4Kbu7wmahFBJMvs2Fg=";
   };
 
+  patches = [
+    # 単体の「の」がライブ変換で「ノ」になるのを防ぐ。モデルは読みをカタカナで受け取り、
+    # 1文字だとそのまま返すことがある。ライブ変換は学習を見ないので選び直しても直らない
+    ./lone-kana.patch
+  ];
+
   cargoDeps = rustPlatform.importCargoLock {
     lockFile = "${finalAttrs.src}/Cargo.lock";
   };

@@ -1,0 +1,63 @@
+diff --git a/karukan-im/core/src/core/engine/chunk/mod.rs b/karukan-im/core/src/core/engine/chunk/mod.rs
+index 755926f..a95aa8e 100644
+--- a/karukan-im/core/src/core/engine/chunk/mod.rs
++++ b/karukan-im/core/src/core/engine/chunk/mod.rs
+@@ -170,10 +170,19 @@ impl InputMethodEngine {
+ 
+     /// Model conversion of one chunk's `reading` given `lctx`, falling back to
+     /// the reading itself when the model yields nothing.
++    ///
++    /// The model reads katakana, and for a lone kana it may just echo that
++    /// input back (の → ノ). Live conversion never consults the learning
++    /// cache, so the user could not correct it: keep the reading instead.
++    /// Katakana stays available from the Space candidates and F7.
+     fn convert_chunk(&mut self, reading: &str, lctx: &str) -> String {
+         self.run_kana_kanji_conversion(reading, lctx, 1, Budget::Live)
+             .into_iter()
+             .next()
++            .filter(|converted| {
++                reading.chars().count() != 1
++                    || *converted != karukan_engine::hiragana_to_katakana(reading)
++            })
+             .unwrap_or_else(|| reading.to_string())
+     }
+ 
+diff --git a/karukan-im/core/src/core/engine/tests/live_conversion.rs b/karukan-im/core/src/core/engine/tests/live_conversion.rs
+index 46ce427..597d87b 100644
+--- a/karukan-im/core/src/core/engine/tests/live_conversion.rs
++++ b/karukan-im/core/src/core/engine/tests/live_conversion.rs
+@@ -531,3 +531,34 @@ fn test_trailing_n_commits_and_converts_as_shown() {
+         .and_then(|l| l.candidates().first().cloned());
+     assert_eq!(head.map(|c| c.text).as_deref(), Some("日本"));
+ }
++
++#[test]
++fn test_lone_kana_is_not_echoed_as_katakana() {
++    let mut engine = InputMethodEngine::new();
++    engine.live.enabled = true;
++    seed_model_cache(&mut engine, "ノ", "", &["ノ"]);
++
++    type_keys(&mut engine, "no");
++    let (reading, text) = engine.resolve_composing_commit();
++    assert_eq!((reading.as_str(), text.as_str()), ("の", "の"));
++}
++
++#[test]
++fn test_lone_kana_still_converts_to_kanji() {
++    let mut engine = InputMethodEngine::new();
++    engine.live.enabled = true;
++    seed_model_cache(&mut engine, "キ", "", &["木"]);
++
++    type_keys(&mut engine, "ki");
++    assert_eq!(engine.resolve_composing_commit().1, "木");
++}
++
++#[test]
++fn test_katakana_word_is_kept() {
++    let mut engine = InputMethodEngine::new();
++    engine.live.enabled = true;
++    seed_model_cache(&mut engine, "メモ", "", &["メモ"]);
++
++    type_keys(&mut engine, "memo");
++    assert_eq!(engine.resolve_composing_commit().1, "メモ");
++}
