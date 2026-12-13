@@ -1,4 +1,5 @@
-# SSH from the Raspberry Pi, where an unattended Claude Code runs.
+# SSH from the Raspberry Pi. The only key accepted from there is claude-wake's,
+# which ./claude-rc adds and limits to starting Claude Remote Control.
 #
 # The Pi's key sits unencrypted on its disk and this PC has passwordless sudo,
 # so the key alone must not be enough: connections from the Pi also need a TOTP
@@ -8,10 +9,6 @@ let
   piAddress = "192.168.11.7";
 in
 {
-  users.users.hogeyama.openssh.authorizedKeys.keys = [
-    ''from="${piAddress}" ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIJb7iOiRr785k/wiI+Bs5rql1iY472C1ZMYAZJ4cxSmp raspi-claude-to-pc''
-  ];
-
   # security.pam.services.sshd.googleAuthenticator.enable is silently ignored
   # while password auth is off (unixAuth = false), so add the rule by hand.
   # "sufficient" because the stack ends in pam_deny, which would otherwise

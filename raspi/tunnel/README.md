@@ -1,6 +1,6 @@
 # v6mig-ipip トンネルの配置（raspi）
 
-Raspberry Pi を v6mig-ipip トンネルの終端にし、LAN の端末の IPv4 を固定 IPv4 から外へ出すための設定です。ツール本体は別リポジトリ（既定では `~/repo/v6mig-ipip`）にあります。Claude Remote Control などの設定は `../deploy.sh` が受け持ち、ここでは扱いません。
+Raspberry Pi を v6mig-ipip トンネルの終端にし、LAN の端末の IPv4 を固定 IPv4 から外へ出すための設定です。ツール本体は別リポジトリ（既定では `~/repo/v6mig-ipip`）にあります。
 
 ```sh
 raspi/tunnel/deploy.sh -c ~/repo/v6mig-ipip/v6mig-ipip.conf -w wlan0 raspi   # 初回: 設定ファイルも送る
