@@ -1,6 +1,7 @@
 { pkgs, ... }:
 {
   imports = [
+    ./claude-rc
     ./ssh-from-pi.nix
     ./v6mig-gateway.nix
   ];

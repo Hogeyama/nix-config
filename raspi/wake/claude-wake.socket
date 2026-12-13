@@ -1,0 +1,12 @@
+[Unit]
+Description=Web page that starts Claude on the PC (WireGuard only)
+
+[Socket]
+ListenStream=10.8.0.1:8080
+# wg0 may come up later than this, and its address alone would also be
+# reachable from LAN hosts that route through the Pi.
+FreeBind=yes
+BindToDevice=wg0
+
+[Install]
+WantedBy=sockets.target

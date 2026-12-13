@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="ja">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PC の Claude を起動</title>
+<style>
+  :root { color-scheme: light dark; }
+  body { font: 16px/1.6 system-ui, sans-serif; max-width: 26rem; margin: 0 auto; padding: 1.5rem 1rem; }
+  h1 { font-size: 1.25rem; }
+  h2 { font-size: 1rem; margin: 1.75rem 0 .5rem; }
+  button, input, select { font: inherit; width: 100%; box-sizing: border-box; min-height: 3rem; padding: .5rem .75rem; margin: .25rem 0 .75rem; }
+  #code { letter-spacing: .3em; }
+  #open { display: block; text-align: center; padding: .75rem; border: 2px solid; border-radius: .5rem; font-weight: 600; }
+  [hidden] { display: none !important; }
+</style>
+<h1>PC の Claude を起動</h1>
+<p>PC: <strong id="pc" role="status">確認中</strong></p>
+<button id="wake">PC の電源を入れる</button>
+<form id="form">
+  <h2>Remote Control を起動</h2>
+  <label>ディレクトリ
+    <select id="dir"><option>nix-config</option><option>repo</option></select>
+  </label>
+  <label>認証アプリの 6 桁コード
+    <input id="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required>
+  </label>
+  <button id="start" disabled>起動</button>
+</form>
+<p id="msg" role="status"></p>
+<a id="open" hidden rel="noreferrer">Claude を開く</a>
+<script src="/app.js"></script>
+</html>
