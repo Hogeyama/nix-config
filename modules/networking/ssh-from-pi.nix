@@ -6,7 +6,7 @@
 # so the key alone must not be enough: logins from the Pi also need a TOTP code.
 # Enrol with `google-authenticator`; until then they are refused. Only
 # claude-rc-ctl, which can do no more than list and stop, is exempt.
-{ config, env, lib, pkgs, ... }:
+{ config, lib, pkgs, ... }:
 {
   # security.pam.services.sshd.googleAuthenticator.enable is silently ignored
   # while password auth is off (unixAuth = false), so add the rule by hand.
@@ -21,7 +21,7 @@
 
   # A Match block runs to the end of the file, so it has to come last.
   services.openssh.extraConfig = lib.mkAfter ''
-    Match Address ${env.lan.raspi}
+    Match Address ${config.my.lan.raspi}
       KbdInteractiveAuthentication yes
       AuthenticationMethods publickey,keyboard-interactive
   '';

@@ -6,9 +6,9 @@
 # Pi and keeps a default route through it only while it answers; otherwise
 # the DHCP default route via the home router (metric 100) takes over again.
 # A tunnel that is down while the Pi itself is up is not detected.
-{ env, pkgs, ... }:
+{ config, pkgs, ... }:
 let
-  gateway = env.lan.raspi;
+  gateway = config.my.lan.raspi;
   # Below the DHCP default routes (NetworkManager 100, dhcpcd 1002).
   metric = "50";
 in

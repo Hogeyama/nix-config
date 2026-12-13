@@ -1,11 +1,11 @@
-{ options, env, ... }:
+{ config, options, ... }:
 {
   services.rsyslogd = {
     enable = true;
     # Keep the router's log apart from this PC's, which is far noisier. `stop`
     # only works ahead of the stock rules, and those come before extraConfig.
     defaultConfig = ''
-      if $fromhost-ip == '${env.lan.router}' then {
+      if $fromhost-ip == '${config.my.lan.router}' then {
         action(type="omfile" file="/var/log/router.log")
         stop
       }
@@ -41,6 +41,6 @@
   # router alone: allowedUDPPorts would open 514 to the whole LAN and, over
   # IPv6, to anything the router lets through.
   networking.firewall.extraCommands = ''
-    iptables -A nixos-fw -s ${env.lan.router}/32 -p udp --dport 514 -j nixos-fw-accept
+    iptables -A nixos-fw -s ${config.my.lan.router}/32 -p udp --dport 514 -j nixos-fw-accept
   '';
 }

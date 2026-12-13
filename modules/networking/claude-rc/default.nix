@@ -6,7 +6,7 @@
 # As claude-rc-ctl it needs no code, but can only list and stop these services.
 # Stopping unused services guards against forgetting them, not against a
 # hijacked session: hogeyama has passwordless sudo.
-{ config, env, lib, pkgs, ... }:
+{ config, lib, pkgs, ... }:
 let
   user = "hogeyama";
   ctlUser = "claude-rc-ctl";
@@ -84,7 +84,7 @@ let
 in
 {
   users.users.${user}.openssh.authorizedKeys.keys = [
-    ''restrict,from="${env.lan.raspi}",command="${start}" ${wakeKey}''
+    ''restrict,from="${config.my.lan.raspi}",command="${start}" ${wakeKey}''
   ];
 
   users.users.${ctlUser} = {
@@ -92,7 +92,7 @@ in
     group = ctlUser;
     useDefaultShell = true; # sshd runs the forced command with it
     openssh.authorizedKeys.keys = [
-      ''restrict,from="${env.lan.raspi}",command="${ctl}" ${wakeKey}''
+      ''restrict,from="${config.my.lan.raspi}",command="${ctl}" ${wakeKey}''
     ];
   };
   users.groups.${ctlUser} = { };

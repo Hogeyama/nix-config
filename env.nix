@@ -3,13 +3,6 @@ rec {
 
   isWsl = false;
 
-  # Fixed addresses on the home LAN. raspi/ is deployed without Nix and keeps
-  # its own copies.
-  lan = {
-    router = "192.168.11.1";
-    raspi = "192.168.11.7";
-  };
-
   user = {
     name = "hogeyama";
     homeDirectory = "/home/hogeyama";
@@ -19,6 +12,11 @@ rec {
   };
 
   nixosModule = args@{ pkgs, config, ... }: {
+    my.lan = {
+      router = "192.168.11.1";
+      raspi = "192.168.11.7";
+    };
+
     time.hardwareClockInLocalTime = true; # Windows とのデュアルブート対策
 
     users = {

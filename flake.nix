@@ -68,6 +68,7 @@
           (_: { _module.args = { inherit self inputs system env; }; })
           ./modules/overlays
           ./modules/nix
+          ./modules/lan
           ./modules/locale
           ./modules/syslog
           ./modules/programs
