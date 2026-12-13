@@ -198,6 +198,7 @@ in
       pandoc
       pass
       pgcli
+      playwright-cli
       pre-commit
       psmisc
       python313

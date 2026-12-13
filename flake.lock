@@ -361,6 +361,22 @@
     },
     "nixpkgs_4": {
       "locked": {
+        "lastModified": 1796121032,
+        "narHash": "sha256-ktTR7WJl5cgkvMsqlU7QSa49E9jg8R6MwjbjVrbWNc4=",
+        "owner": "NixOS",
+        "repo": "nixpkgs",
+        "rev": "3fa8acbc070dd90e4fca0ddf94ed5d7a891c889b",
+        "type": "github"
+      },
+      "original": {
+        "owner": "NixOS",
+        "ref": "nixos-26.11",
+        "repo": "nixpkgs",
+        "type": "github"
+      }
+    },
+    "nixpkgs_5": {
+      "locked": {
         "lastModified": 1764687629,
         "narHash": "sha256-EzQkqsL5rxnJ/Ds5Mzg7XcM7ZcpjdY2SK4JWuuFBofM=",
         "owner": "NixOS",
@@ -371,6 +387,24 @@
       "original": {
         "owner": "NixOS",
         "repo": "nixpkgs",
+        "type": "github"
+      }
+    },
+    "playwright-cli-ja": {
+      "inputs": {
+        "nixpkgs": "nixpkgs_4"
+      },
+      "locked": {
+        "lastModified": 1797146434,
+        "narHash": "sha256-4Joy42T8u5JCAag/mmi13IbcYP+YwaaO1RYzHfEkwaU=",
+        "owner": "Hogeyama",
+        "repo": "playwright-cli-ja",
+        "rev": "a543bec13153d2bed3bf50c97d283ad8448cd4c7",
+        "type": "github"
+      },
+      "original": {
+        "owner": "Hogeyama",
+        "repo": "playwright-cli-ja",
         "type": "github"
       }
     },
@@ -386,6 +420,7 @@
         "nixos-wsl": "nixos-wsl",
         "nixpkgs": "nixpkgs_3",
         "nixpkgs-unstable": "nixpkgs-unstable",
+        "playwright-cli-ja": "playwright-cli-ja",
         "sops-nix": "sops-nix",
         "vscode-insiders-nightly": "vscode-insiders-nightly"
       }
@@ -444,7 +479,7 @@
     },
     "vscode-insiders-nightly": {
       "inputs": {
-        "nixpkgs": "nixpkgs_4"
+        "nixpkgs": "nixpkgs_5"
       },
       "locked": {
         "lastModified": 1796133622,

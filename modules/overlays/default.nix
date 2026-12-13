@@ -64,6 +64,7 @@ let
       my-fzf-wrapper = inputs.my-fzf-wrapper.outputs.packages.${system}.default;
       vscode-insiders-nightly = inputs.vscode-insiders-nightly.packages.${system}.vscode-insider;
       crit = inputs.crit.packages.${system}.default;
+      playwright-cli = inputs.playwright-cli-ja.packages.${system}.default;
 
       chatgpt = final.callPackage ./chatgpt { };
       fcitx5-karukan = final.callPackage ./karukan { };

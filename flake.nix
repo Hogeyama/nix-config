@@ -31,6 +31,9 @@
     my-fzf-wrapper.url = "github:Hogeyama/my-fzf-wrapper";
     my-fzf-wrapper.inputs.flake-utils.follows = "flake-utils";
 
+    # 描画を固定するため、nixpkgs は follows しない。
+    playwright-cli-ja.url = "github:Hogeyama/playwright-cli-ja";
+
     crit.url = "github:tomasz-tomczyk/crit";
     crit.inputs.nixpkgs.follows = "nixpkgs";
   };
