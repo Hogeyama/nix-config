@@ -9,6 +9,7 @@ never stored.
 import json
 import os
 import re
+import shutil
 import socket
 import subprocess
 import sys
@@ -25,6 +26,8 @@ HERE = Path(__file__).resolve().parent
 STATE = Path(os.environ.get("STATE_DIRECTORY", "/var/lib/claude-wake"))
 HOSTS = set(os.environ.get("CLAUDE_WAKE_HOSTS", "10.8.0.1:8080").split())
 URL = re.compile(r"https://claude\.ai/code[/?][A-Za-z0-9_=?&/-]+")
+# natts-VERSION.apk, put there by android/publish.sh in the natts repository.
+APKS = Path("/srv/natts-app")
 MAX_FAILURES, LOCK_SECONDS = 3, 600
 
 
@@ -71,6 +74,12 @@ def control(command, run=subprocess.run):
             pass
     print(f"{command} failed ({r.returncode}): {r.stderr.strip()[-300:]}", file=sys.stderr)
     return 502, {"error": "PC に接続できませんでした" if r.returncode == 255 else "PC で実行できませんでした"}
+
+
+def latest_apk():
+    """(version, path) of the newest app, or None"""
+    found = [(int(m[1]), p) for p in APKS.glob("natts-*.apk") if (m := re.fullmatch(r"natts-([0-9]+)\.apk", p.name))]
+    return max(found, default=None)
 
 
 class Starter:
@@ -143,6 +152,21 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(data)
 
+    def send_apk(self):
+        apk = latest_apk()
+        if not apk:
+            return self.reply(404, {"error": "アプリが置かれていません"})
+        with apk[1].open("rb") as f:
+            self.send_response(200)
+            self.send_header("Content-Type", "application/vnd.android.package-archive")
+            self.send_header("Content-Length", str(os.fstat(f.fileno()).st_size))
+            self.send_header("Content-Disposition", 'attachment; filename="natts.apk"')
+            self.send_header("Cache-Control", "no-store")
+            self.end_headers()
+            # In pieces: the timeout applies to each write, and all of it at
+            # once could take longer than that on a phone.
+            shutil.copyfileobj(f, self.wfile)
+
     def host_ok(self):  # DNS rebinding
         return self.headers.get("Host") in HOSTS
 
@@ -157,6 +181,11 @@ class Handler(BaseHTTPRequestHandler):
             return self.reply(200, {"ready": pc_ready()})
         if self.path == "/list":
             return self.reply(*self.control("list"))
+        if self.path == "/app":
+            apk = latest_apk()
+            return self.reply(200, {"version": apk and apk[0]})
+        if self.path == "/natts.apk":
+            return self.send_apk()
         self.reply(404, {"error": "not found"})
 
     def do_POST(self):
