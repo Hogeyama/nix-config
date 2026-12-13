@@ -11,11 +11,21 @@
   button, input, select { font: inherit; width: 100%; box-sizing: border-box; min-height: 3rem; padding: .5rem .75rem; margin: .25rem 0 .75rem; }
   #code { letter-spacing: .3em; }
   #open { display: block; text-align: center; padding: .75rem; border: 2px solid; border-radius: .5rem; font-weight: 600; }
+  #list { list-style: none; padding: 0; margin: 0; }
+  #list li { display: flex; align-items: center; gap: .75rem; margin: .5rem 0; }
+  #list div { flex: 1; }
+  #list small { display: block; }
+  #list button { width: auto; margin: 0; }
   [hidden] { display: none !important; }
 </style>
 <h1>PC の Claude を起動</h1>
 <p>PC: <strong id="pc" role="status">確認中</strong></p>
 <button id="wake">PC の電源を入れる</button>
+<section id="running" hidden>
+  <h2>起動中の Remote Control</h2>
+  <p id="note" role="status">確認中</p>
+  <ul id="list"></ul>
+</section>
 <form id="form">
   <h2>Remote Control を起動</h2>
   <label>ディレクトリ

@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
-"""Web page that wakes the PC and starts Claude Remote Control on it.
+"""Web page that wakes the PC and starts, lists and stops Claude Remote Control.
 
 Listens on the socket systemd passes in (claude-wake.socket: WireGuard only).
-The SSH key it uses can only run the PC's start command, and the PC also asks
-for a TOTP code, which is typed into the page, used once and never stored.
+The SSH key it uses can only start, list and stop those services. To start one
+the PC also asks for a TOTP code, which is typed into the page, used once and
+never stored.
 """
 import json
 import os
@@ -42,6 +43,36 @@ def pc_ready():
         return False
 
 
+def ssh_command(user, command, *options):
+    return [
+        "ssh", "-F", "none", "-T",
+        "-i", str(STATE / "id_ed25519"), "-o", "IdentitiesOnly=yes",
+        "-o", "StrictHostKeyChecking=yes",
+        "-o", f"UserKnownHostsFile={STATE / 'known_hosts'}",
+        "-o", "ConnectTimeout=10", *options, f"{user}@{PC}", command,
+    ]
+
+
+SSH_ENV = {"PATH": "/usr/bin:/bin", "HOME": str(STATE), "LC_ALL": "C.UTF-8"}
+
+
+def control(command, run=subprocess.run):
+    """Run "list" or "stop NAME" on the PC, which needs no code: (HTTP status, reply)"""
+    cmd = ssh_command("claude-rc-ctl", command, "-o", "BatchMode=yes")
+    try:
+        # Longer than the 90 seconds systemd gives a service to stop.
+        r = run(cmd, env=SSH_ENV, stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=110)
+    except subprocess.TimeoutExpired:
+        return 504, {"error": "PC からの応答が時間内に来ませんでした"}
+    if r.returncode == 0:
+        try:
+            return 200, {"running": json.loads(r.stdout)} if command == "list" else {}
+        except ValueError:
+            pass
+    print(f"{command} failed ({r.returncode}): {r.stderr.strip()[-300:]}", file=sys.stderr)
+    return 502, {"error": "PC に接続できませんでした" if r.returncode == 255 else "PC で実行できませんでした"}
+
+
 class Starter:
     """Runs one SSH login at a time and pauses after repeated failures."""
 
@@ -65,16 +96,9 @@ class Starter:
             self.lock.release()
 
     def _ssh(self, name, code):
-        cmd = [
-            "ssh", "-F", "none", "-T",
-            "-i", str(STATE / "id_ed25519"), "-o", "IdentitiesOnly=yes",
-            "-o", "StrictHostKeyChecking=yes",
-            "-o", f"UserKnownHostsFile={STATE / 'known_hosts'}",
-            "-o", "NumberOfPasswordPrompts=1", "-o", "ConnectTimeout=10",
-            f"hogeyama@{PC}", f"start {name}",
-        ]
+        cmd = ssh_command("hogeyama", f"start {name}", "-o", "NumberOfPasswordPrompts=1")
         env = {
-            "PATH": "/usr/bin:/bin", "HOME": str(STATE), "LC_ALL": "C.UTF-8",
+            **SSH_ENV,
             "SSH_ASKPASS": str(HERE / "askpass"), "SSH_ASKPASS_REQUIRE": "force",
             "CLAUDE_WAKE_CODE": code,
         }
@@ -101,6 +125,7 @@ class Starter:
 
 class Handler(BaseHTTPRequestHandler):
     starter = Starter()
+    control = staticmethod(control)
     timeout = 20
     server_version, sys_version = "claude-wake", ""
 
@@ -130,6 +155,8 @@ class Handler(BaseHTTPRequestHandler):
             return self.reply(200, (HERE / "app.js").read_bytes(), "text/javascript")
         if self.path == "/status":
             return self.reply(200, {"ready": pc_ready()})
+        if self.path == "/list":
+            return self.reply(*self.control("list"))
         self.reply(404, {"error": "not found"})
 
     def do_POST(self):
@@ -149,6 +176,10 @@ class Handler(BaseHTTPRequestHandler):
             return self.reply(200, {})
         if self.path == "/start":
             return self.reply(*self.starter.start(name, code))
+        if self.path == "/stop":
+            if name not in DIRS:
+                return self.reply(400, {"error": "ディレクトリが正しくありません"})
+            return self.reply(*self.control(f"stop {name}"))
         self.reply(404, {"error": "not found"})
 
 

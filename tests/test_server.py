@@ -37,6 +37,18 @@ class StarterTest(unittest.TestCase):
     def test_one_at_a_time(self):
         self.s.lock.acquire(); self.assertEqual(self.s.start("repo", "123456")[0], 409)
 
+class ControlTest(unittest.TestCase):
+    def test_list(self):
+        seen = []
+        def run(cmd, **k): seen.append(cmd); return result(0, '[{"name": "repo"}]\n')(cmd)
+        self.assertEqual(server.control("list", run), (200, {"running": [{"name": "repo"}]}))
+        self.assertEqual(seen[0][-2:], ["claude-rc-ctl@192.168.11.4", "list"]); self.assertIn("BatchMode=yes", seen[0])
+    def test_stop(self): self.assertEqual(server.control("stop repo", result(0)), (200, {}))
+    def test_failures(self):
+        for r in (result(0, "junk"), result(1), DENIED): self.assertEqual(server.control("list", r)[0], 502)
+        def slow(*a, **k): raise subprocess.TimeoutExpired("ssh", 110)
+        self.assertEqual(server.control("stop repo", slow)[0], 504)
+
 class HttpTest(unittest.TestCase):
     def setUp(self):
         self.h = ThreadingHTTPServer(("127.0.0.1", 0), server.Handler); self.addCleanup(self.h.server_close)
@@ -60,6 +72,13 @@ class HttpTest(unittest.TestCase):
         self.assertEqual(self.req("POST", "/wake", "{}", **o)[0], 200); self.assertEqual(self.woken, [1])
         s, d = self.req("POST", "/start", json.dumps({"dir": "repo", "code": "123456"}), **o)
         self.assertEqual((s, json.loads(d)), (200, {"url": URL}))
+        ran = []; self.addCleanup(setattr, server.Handler, "control", staticmethod(server.control))
+        server.Handler.control = staticmethod(lambda c: (ran.append(c), (200, {}))[1])
+        self.assertEqual(self.req("GET", "/list")[0], 200)
+        self.assertEqual(self.req("POST", "/stop", '{"dir": "repo"}')[0], 403)
+        self.assertEqual(self.req("POST", "/stop", '{"dir": "sshd"}', **o)[0], 400)
+        self.assertEqual(self.req("POST", "/stop", '{"dir": "repo"}', **o)[0], 200)
+        self.assertEqual(ran, ["list", "stop repo"])
         for bad in ("x", "[]", "x" * 2000): self.assertEqual(self.req("POST", "/start", bad, **o)[0], 400)
 
 if __name__ == "__main__": unittest.main()

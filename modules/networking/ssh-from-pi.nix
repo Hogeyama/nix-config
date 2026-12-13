@@ -1,9 +1,11 @@
 # SSH from the Raspberry Pi. The only key accepted from there is claude-wake's,
-# which ./claude-rc adds and limits to starting Claude Remote Control.
+# which ./claude-rc limits to starting, listing and stopping Claude Remote
+# Control.
 #
 # The Pi's key sits unencrypted on its disk and this PC has passwordless sudo,
-# so the key alone must not be enough: connections from the Pi also need a TOTP
-# code. Enrol with `google-authenticator`; until then they are refused.
+# so the key alone must not be enough: logins from the Pi also need a TOTP code.
+# Enrol with `google-authenticator`; until then they are refused. Only
+# claude-rc-ctl, which can do no more than list and stop, is exempt.
 { config, lib, pkgs, ... }:
 let
   piAddress = "192.168.11.7";

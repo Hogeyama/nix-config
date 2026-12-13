@@ -56,6 +56,15 @@ class Idle(unittest.TestCase):
     def test_bad_session_id(self):
         self.ev("Stop", sid="../evil"); self.assertEqual([p.name for p in self.d.iterdir()], ["started"])
 
+    def test_running(self):
+        run = lambda: idle.running([("x", self.d), ("off", self.d / "none")], self.now)
+        self.age("started", 0.5)
+        self.assertEqual(run(), [{"name": "x", "busy": 0, "idle": 0, "stops_in": 5400}])
+        self.age("a.session", 1, "busy"); self.age("b.session", 0.25, "idle"); self.age("c.session", 7, "busy")
+        self.assertEqual(run(), [{"name": "x", "busy": 1, "idle": 1, "stops_in": None}])
+        self.age("a.session", 3, "idle"); self.age("b.session", 3, "idle"); self.age("started", 3)
+        self.assertEqual(run()[0]["stops_in"], 0)
+
     def test_cli(self):
         s = str(Path(idle.__file__))
         for bad in ("", "[]", "null", "{}"):
@@ -64,6 +73,8 @@ class Idle(unittest.TestCase):
         self.age("started", 3)
         r = subprocess.run([sys.executable, s, "check", f"x={self.d}"], text=True, capture_output=True)
         self.assertEqual(r.stdout, "x\n")
+        r = subprocess.run([sys.executable, s, "list", f"x={self.d}"], text=True, capture_output=True)
+        self.assertEqual([x["name"] for x in json.loads(r.stdout)], ["x"])
 
 
 if __name__ == "__main__":
