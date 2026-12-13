@@ -21,10 +21,12 @@ if [[ ! -f $state/id_ed25519 ]]; then
 fi
 # Trust the host key that the Pi's own user already checked; never fetch it.
 # Reads the entry for the PC from the invoking user's known_hosts.
+pc=$(sed -nE 's/^PC = "([0-9.]+)"$/\1/p' "$here/server.py")
+[[ -n $pc ]] || { echo "no PC address in server.py" >&2; exit 1; }
 user_home=$(getent passwd "${SUDO_USER:?run with sudo}" | cut -d: -f6)
-key=$(ssh-keygen -F 192.168.11.4 -f "$user_home/.ssh/known_hosts" | grep -v '^#' | awk '$2 == "ssh-ed25519" { print $2, $3; exit }')
+key=$(ssh-keygen -F "$pc" -f "$user_home/.ssh/known_hosts" | grep -v '^#' | awk '$2 == "ssh-ed25519" { print $2, $3; exit }')
 [[ -n $key ]] || { echo "no known host key for the PC" >&2; exit 1; }
-printf '192.168.11.4 %s\n' "$key" > "$state/known_hosts"
+printf '%s %s\n' "$pc" "$key" > "$state/known_hosts"
 chmod 644 "$state/known_hosts"
 
 systemctl daemon-reload

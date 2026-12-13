@@ -14,7 +14,7 @@
     };
     useDHCP = pkgs.lib.mkForce true;
     dhcpcd.denyInterfaces = [ "veth*" ];
-    # Let the Raspberry Pi (192.168.11.7) power this PC on with a magic packet.
+    # Let the Raspberry Pi power this PC on with a magic packet.
     interfaces.enp0s31f6.wakeOnLan.enable = true;
     firewall = {
       trustedInterfaces = [ "docker0" ];

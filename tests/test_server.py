@@ -6,7 +6,7 @@ import server
 
 def result(rc, out="", err=""): return lambda cmd, **k: types.SimpleNamespace(returncode=rc, stdout=out, stderr=err)
 URL = "https://claude.ai/code/session_01Abc?from=cli"
-DENIED = result(255, err="hogeyama@192.168.11.4: Permission denied (keyboard-interactive).")
+DENIED = result(255, err=f"hogeyama@{server.PC}: Permission denied (keyboard-interactive).")
 
 class StarterTest(unittest.TestCase):
     def setUp(self):
@@ -42,7 +42,7 @@ class ControlTest(unittest.TestCase):
         seen = []
         def run(cmd, **k): seen.append(cmd); return result(0, '[{"name": "repo"}]\n')(cmd)
         self.assertEqual(server.control("list", run), (200, {"running": [{"name": "repo"}]}))
-        self.assertEqual(seen[0][-2:], ["claude-rc-ctl@192.168.11.4", "list"]); self.assertIn("BatchMode=yes", seen[0])
+        self.assertEqual(seen[0][-2:], [f"claude-rc-ctl@{server.PC}", "list"]); self.assertIn("BatchMode=yes", seen[0])
     def test_stop(self): self.assertEqual(server.control("stop repo", result(0)), (200, {}))
     def test_failures(self):
         for r in (result(0, "junk"), result(1), DENIED): self.assertEqual(server.control("list", r)[0], 502)

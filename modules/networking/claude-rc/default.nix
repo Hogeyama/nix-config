@@ -6,12 +6,11 @@
 # As claude-rc-ctl it needs no code, but can only list and stop these services.
 # Stopping unused services guards against forgetting them, not against a
 # hijacked session: hogeyama has passwordless sudo.
-{ config, lib, pkgs, ... }:
+{ config, env, lib, pkgs, ... }:
 let
   user = "hogeyama";
   ctlUser = "claude-rc-ctl";
   home = config.users.users.${user}.home;
-  piAddress = "192.168.11.7";
   # Public key of claude-wake on the Pi; raspi/wake/install.sh prints it.
   wakeKey = lib.trim (builtins.readFile ./claude-wake.pub);
   dirs = {
@@ -85,7 +84,7 @@ let
 in
 {
   users.users.${user}.openssh.authorizedKeys.keys = [
-    ''restrict,from="${piAddress}",command="${start}" ${wakeKey}''
+    ''restrict,from="${env.lan.raspi}",command="${start}" ${wakeKey}''
   ];
 
   users.users.${ctlUser} = {
@@ -93,7 +92,7 @@ in
     group = ctlUser;
     useDefaultShell = true; # sshd runs the forced command with it
     openssh.authorizedKeys.keys = [
-      ''restrict,from="${piAddress}",command="${ctl}" ${wakeKey}''
+      ''restrict,from="${env.lan.raspi}",command="${ctl}" ${wakeKey}''
     ];
   };
   users.groups.${ctlUser} = { };
