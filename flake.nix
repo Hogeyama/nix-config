@@ -65,7 +65,7 @@
           sops-nix.nixosModules.sops
         ]
         ++ [
-          (_: { _module.args = { inherit self inputs system env; }; })
+          (_: { _module.args = { inherit self inputs system env; }; networking.hostName = hostName; })
           ./modules/overlays
           ./modules/nix
           ./modules/lan
