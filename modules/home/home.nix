@@ -103,6 +103,22 @@ let
       "$@"
     '';
 
+  # gh that logs in with the token sops puts in /run/secrets (see env.nix),
+  # so gh does not depend on the keyring (pass-secret-service) for it.
+  # Where that file is absent (a host outside .sops.yaml), gh behaves as before.
+  ghWithSopsToken = pkgs.symlinkJoin {
+    name = "gh-with-sops-token";
+    paths = [ pkgs.gh ];
+    nativeBuildInputs = [ pkgs.makeWrapper ];
+    postBuild = ''
+      wrapProgram $out/bin/gh --run '
+        if [ -z "''${GH_TOKEN-}" ] && [ -r /run/secrets/gh-auth-token ]; then
+          GH_TOKEN=$(< /run/secrets/gh-auth-token)
+          export GH_TOKEN
+        fi'
+    '';
+  };
+
 in
 {
   home = {
@@ -149,7 +165,7 @@ in
       forgejo
       fuse
       gcc
-      gh
+      ghWithSopsToken
       ghostty
       git-remote-codecommit
       glow
@@ -811,7 +827,7 @@ in
         rebase.missingCommitsCheck = "warn";
         rebase.abbreviateCommands = false;
         rerere.enabled = true;
-        credential."https://github.com".helper = "!${pkgs.gh}/bin/gh auth git-credential";
+        credential."https://github.com".helper = "!${ghWithSopsToken}/bin/gh auth git-credential";
         include.path = "config.local";
       };
     };

@@ -66,6 +66,8 @@ rec {
     };
     sops.secrets."gh-auth-token" = {
       sopsFile = ./secrets/common.yaml;
+      # gh reads it through the wrapper in modules/home/home.nix.
+      owner = user.name;
     };
     sops.templates."nix-secret.conf" = {
       content = ''
