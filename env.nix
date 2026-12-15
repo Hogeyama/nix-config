@@ -1,5 +1,5 @@
 rec {
-  hostName = "nixos";
+  hostName = "nixos-wsl";
 
   isWsl = true;
 
