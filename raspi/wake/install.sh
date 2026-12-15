@@ -20,13 +20,15 @@ if [[ ! -f $state/id_ed25519 ]]; then
   runuser -u claude-wake -- ssh-keygen -q -t ed25519 -N "" -C claude-wake -f "$state/id_ed25519"
 fi
 # Trust the host key that the Pi's own user already checked; never fetch it.
-# Reads the entry for the PC from the invoking user's known_hosts.
+# Reads the entries for the PC from the invoking user's known_hosts: one for
+# NixOS and, once added by hand, one for NixOS-WSL on the Windows side, which
+# answers at the same address (modules/wsl/windows/README.md).
 pc=$(sed -nE 's/^PC = "([0-9.]+)"$/\1/p' "$here/server.py")
 [[ -n $pc ]] || { echo "no PC address in server.py" >&2; exit 1; }
 user_home=$(getent passwd "${SUDO_USER:?run with sudo}" | cut -d: -f6)
-key=$(ssh-keygen -F "$pc" -f "$user_home/.ssh/known_hosts" | grep -v '^#' | awk '$2 == "ssh-ed25519" { print $2, $3; exit }')
-[[ -n $key ]] || { echo "no known host key for the PC" >&2; exit 1; }
-printf '%s %s\n' "$pc" "$key" > "$state/known_hosts"
+keys=$(ssh-keygen -F "$pc" -f "$user_home/.ssh/known_hosts" | grep -v '^#' | awk '$2 == "ssh-ed25519" { print $2, $3 }' | sort -u)
+[[ -n $keys ]] || { echo "no known host key for the PC" >&2; exit 1; }
+printf '%s\n' "$keys" | sed "s/^/$pc /" > "$state/known_hosts"
 chmod 644 "$state/known_hosts"
 
 systemctl daemon-reload

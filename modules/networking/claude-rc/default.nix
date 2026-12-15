@@ -3,7 +3,12 @@
 #
 # Nothing here starts at boot. As hogeyama, the page's SSH key may run only the
 # start command below, and ssh-from-pi.nix makes it need a TOTP code as well.
-# As claude-rc-ctl it needs no code, but can only list and stop these services.
+# As claude-rc-ctl it needs no code, but can only list and stop these services,
+# power the PC off, and reboot it into the other OS of the dual boot.
+#
+# The same module runs in NixOS-WSL on the Windows side (modules/wsl), where
+# sshd shares Windows' address through mirrored networking. There the power
+# commands go to Windows itself; see modules/wsl/windows/README.md.
 # Stopping unused services guards against forgetting them, not against a
 # hijacked session: hogeyama has passwordless sudo.
 { config, lib, pkgs, ... }:
@@ -22,6 +27,56 @@ let
   stateDir = name: "/run/${unit name}";
   idle = "${pkgs.python3}/bin/python3 ${./idle.py}";
   stateArgs = lib.concatMapStringsSep " " (n: "${n}=${stateDir n}") (lib.attrNames dirs);
+
+  isWsl = config.wsl.enable or false;
+  # What the page shows, and which way switch-os goes.
+  os = if isWsl then "windows" else "nixos";
+
+  # Root, through sudo. Both return at once and act a few seconds later, so
+  # that the SSH session that asked ends with an answer.
+  power =
+    if isWsl then
+      let
+        shutdown = "${config.wsl.wslConf.automount.root}/c/Windows/System32/shutdown.exe";
+      in
+      pkgs.writeShellScript "claude-rc-power" ''
+        case "$1" in
+          poweroff) flag=/s ;;
+          switch-os) flag=/r ;; # The boot menu's default is NixOS.
+          *) exit 2 ;;
+        esac
+        # A process that sshd started has no WSL_INTEROP, without which it
+        # cannot run Windows programs. Borrow a live one, the newest first.
+        for socket in $(${pkgs.coreutils}/bin/ls -t /run/WSL/*_interop 2>/dev/null); do
+          # Without /hybrid this is a full shutdown, which Wake-on-LAN can
+          # wake and which leaves the disks safe for NixOS. A timeout implies /f.
+          WSL_INTEROP=$socket ${shutdown} "$flag" /t 5 /c "claude-rc: $1" && exit 0
+        done
+        echo "could not reach Windows through WSL interop" >&2
+        exit 1
+      ''
+    else
+      let
+        systemd = config.systemd.package;
+        later = command: ''
+          ${systemd}/bin/systemd-run --quiet --collect --on-active=3 \
+            --unit=claude-rc-power ${systemd}/bin/systemctl ${command}
+        '';
+      in
+      pkgs.writeShellScript "claude-rc-power" ''
+        set -e
+        case "$1" in
+          poweroff) ${later "poweroff"} ;;
+          switch-os)
+            # systemd-boot finds Windows Boot Manager on the ESP by itself.
+            ${systemd}/bin/systemctl reboot --boot-loader-entry=help | ${pkgs.gnugrep}/bin/grep -qx auto-windows ||
+              { echo "no auto-windows boot entry" >&2; exit 1; }
+            ${systemd}/bin/bootctl set-oneshot auto-windows
+            ${later "reboot"}
+            ;;
+          *) exit 2 ;;
+        esac
+      '';
 
   # Only for these sessions, and in the store, where they cannot change it.
   settings = name: pkgs.writeText "${unit name}-settings.json" (builtins.toJSON {
@@ -64,14 +119,15 @@ let
   # Runs as root through sudo: the state directories are private to hogeyama.
   ctlRoot = pkgs.writeShellScript "claude-rc-ctl-root" ''
     case "$*" in
-      list) exec ${idle} list ${stateArgs} ;;
+      list) printf '{"os": "${os}", "running": %s}\n' "$(${idle} list ${stateArgs})" ;;
+      poweroff|switch-os) exec ${power} "$*" ;;
       ${lib.concatMapStrings (name: ''
         "stop ${name}") exec ${config.systemd.package}/bin/systemctl stop ${unit name}.service ;;
       '') (lib.attrNames dirs)}
       *) echo "not allowed" >&2; exit 2 ;;
     esac
   '';
-  ctlCommands = [ "list" ] ++ map (name: "stop ${name}") (lib.attrNames dirs);
+  ctlCommands = [ "list" "poweroff" "switch-os" ] ++ map (name: "stop ${name}") (lib.attrNames dirs);
   # $SSH_ORIGINAL_COMMAND is only ever compared here too.
   ctl = pkgs.writeShellScript "claude-rc-ctl" ''
     case "''${SSH_ORIGINAL_COMMAND-}" in

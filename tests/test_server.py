@@ -40,12 +40,18 @@ class StarterTest(unittest.TestCase):
 class ControlTest(unittest.TestCase):
     def test_list(self):
         seen = []
-        def run(cmd, **k): seen.append(cmd); return result(0, '[{"name": "repo"}]\n')(cmd)
-        self.assertEqual(server.control("list", run), (200, {"running": [{"name": "repo"}]}))
+        def run(cmd, **k): seen.append(cmd); return result(0, '{"os": "windows", "running": [{"name": "repo"}]}\n')(cmd)
+        self.assertEqual(server.control("list", run), (200, {"os": "windows", "running": [{"name": "repo"}]}))
         self.assertEqual(seen[0][-2:], [f"claude-rc-ctl@{server.PC}", "list"]); self.assertIn("BatchMode=yes", seen[0])
+    def test_list_from_an_older_pc(self):
+        self.assertEqual(server.control("list", result(0, '[]')), (200, {"os": None, "running": []}))
     def test_stop(self): self.assertEqual(server.control("stop repo", result(0)), (200, {}))
+    def test_power(self):
+        for c in server.POWER: self.assertEqual(server.control(c, result(0)), (200, {}))
     def test_failures(self):
-        for r in (result(0, "junk"), result(1), DENIED): self.assertEqual(server.control("list", r)[0], 502)
+        for r in (result(0, "junk"), result(1), DENIED, result(0, '{"os": "mac", "running": []}'),
+                  result(0, '{"os": "nixos"}'), result(0, '"x"')):
+            self.assertEqual(server.control("list", r)[0], 502)
         def slow(*a, **k): raise subprocess.TimeoutExpired("ssh", 110)
         self.assertEqual(server.control("stop repo", slow)[0], 504)
 
@@ -78,7 +84,12 @@ class HttpTest(unittest.TestCase):
         self.assertEqual(self.req("POST", "/stop", '{"dir": "repo"}')[0], 403)
         self.assertEqual(self.req("POST", "/stop", '{"dir": "sshd"}', **o)[0], 400)
         self.assertEqual(self.req("POST", "/stop", '{"dir": "repo"}', **o)[0], 200)
-        self.assertEqual(ran, ["list", "stop repo"])
+        self.assertEqual(self.req("POST", "/power", '{"action": "switch-os"}')[0], 403)
+        for bad in ('{"action": "reboot"}', '{"action": "stop repo"}', '{}'):
+            self.assertEqual(self.req("POST", "/power", bad, **o)[0], 400)
+        self.assertEqual(self.req("POST", "/power", '{"action": "switch-os"}', **o)[0], 200)
+        self.assertEqual(self.req("POST", "/power", '{"action": "poweroff"}', **o)[0], 200)
+        self.assertEqual(ran, ["list", "stop repo", "switch-os", "poweroff"])
         for bad in ("x", "[]", "x" * 2000): self.assertEqual(self.req("POST", "/start", bad, **o)[0], 400)
 
 if __name__ == "__main__": unittest.main()

@@ -4,6 +4,8 @@ WireGuard から `http://10.8.0.1:8080/` を開き、PC の電源を入れて Cl
 
 起動中のものはページに一覧で出て、そこから終了もできます。一覧と終了にコードは要りません。
 
+PC は NixOS と Windows のデュアルブートです。電源を入れると NixOS で起動し、ページからもう一方の OS で再起動したり、電源を切ったりできます。これらにもコードは要りません。Windows 側は NixOS-WSL が応答します（`modules/wsl/windows/README.md`）。
+
 スマホの natts アプリも、ここから配ります。natts リポジトリの `android/publish.sh` が `/srv/natts-app` に apk を置き、アプリは新しい版があると更新ボタンを出します。はじめて入れるときは `http://10.8.0.1:8080/natts.apk` を開きます。
 
 PC 側の設定は `modules/networking/claude-rc` にあります。

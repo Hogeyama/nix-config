@@ -1,5 +1,12 @@
 { config, env, ... }:
 {
+  # Claude Remote Control and its power commands, reached from the Raspberry
+  # Pi as on the NixOS side. Windows has to be set up too: windows/README.md.
+  imports = [
+    ../networking/claude-rc
+    ../networking/ssh-from-pi.nix
+  ];
+
   wsl = {
     enable = true;
     wslConf.automount.root = "/mnt";

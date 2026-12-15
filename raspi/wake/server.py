@@ -1,8 +1,11 @@
 #!/usr/bin/env python3
 """Web page that wakes the PC and starts, lists and stops Claude Remote Control.
 
+It also powers the PC off and reboots it into the other OS of its dual boot.
+
 Listens on the socket systemd passes in (claude-wake.socket: WireGuard only).
-The SSH key it uses can only start, list and stop those services. To start one
+The SSH key it uses can only start, list and stop those services, and do
+those two power actions. To start one
 the PC also asks for a TOTP code, which is typed into the page, used once and
 never stored.
 """
@@ -22,6 +25,8 @@ PC = "192.168.11.4"
 BROADCAST = "192.168.11.255"
 MAC = "a8:a1:59:b3:98:96"
 DIRS = ("nix-config", "repo")
+# claude-rc-ctl's power commands. Like stopping, they need no code.
+POWER = ("poweroff", "switch-os")
 HERE = Path(__file__).resolve().parent
 STATE = Path(os.environ.get("STATE_DIRECTORY", "/var/lib/claude-wake"))
 HOSTS = set(os.environ.get("CLAUDE_WAKE_HOSTS", "10.8.0.1:8080").split())
@@ -59,8 +64,22 @@ def ssh_command(user, command, *options):
 SSH_ENV = {"PATH": "/usr/bin:/bin", "HOME": str(STATE), "LC_ALL": "C.UTF-8"}
 
 
+def listing(stdout):
+    """The reply to /list. os is "nixos", "windows", or None from a PC that predates it."""
+    found = json.loads(stdout)
+    if isinstance(found, list):
+        return {"os": None, "running": found}
+    if not isinstance(found, dict) or not isinstance(found.get("running"), list) \
+            or found.get("os") not in ("nixos", "windows"):
+        raise ValueError(stdout)
+    return {"os": found["os"], "running": found["running"]}
+
+
 def control(command, run=subprocess.run):
-    """Run "list" or "stop NAME" on the PC, which needs no code: (HTTP status, reply)"""
+    """Run a command of claude-rc-ctl on the PC, which needs no code: (HTTP status, reply)
+
+    "list", "stop NAME", "poweroff", or "switch-os" (reboot into the other OS).
+    """
     cmd = ssh_command("claude-rc-ctl", command, "-o", "BatchMode=yes")
     try:
         # Longer than the 90 seconds systemd gives a service to stop.
@@ -69,7 +88,7 @@ def control(command, run=subprocess.run):
         return 504, {"error": "PC からの応答が時間内に来ませんでした"}
     if r.returncode == 0:
         try:
-            return 200, {"running": json.loads(r.stdout)} if command == "list" else {}
+            return 200, listing(r.stdout) if command == "list" else {}
         except ValueError:
             pass
     print(f"{command} failed ({r.returncode}): {r.stderr.strip()[-300:]}", file=sys.stderr)
@@ -198,6 +217,7 @@ class Handler(BaseHTTPRequestHandler):
                 raise ValueError
             body = json.loads(self.rfile.read(size) or b"{}")
             name, code = str(body.get("dir", "")), str(body.get("code", ""))
+            action = str(body.get("action", ""))
         except (ValueError, AttributeError):
             return self.reply(400, {"error": "bad request"})
         if self.path == "/wake":
@@ -209,6 +229,10 @@ class Handler(BaseHTTPRequestHandler):
             if name not in DIRS:
                 return self.reply(400, {"error": "ディレクトリが正しくありません"})
             return self.reply(*self.control(f"stop {name}"))
+        if self.path == "/power":
+            if action not in POWER:
+                return self.reply(400, {"error": "操作が正しくありません"})
+            return self.reply(*self.control(action))
         self.reply(404, {"error": "not found"})
 
 

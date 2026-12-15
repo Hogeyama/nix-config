@@ -2,15 +2,44 @@
 const $ = (id) => document.getElementById(id);
 let ready = false, starting = false, wokenAt = 0;
 let listedAt = 0, listing = false;
+// "nixos" or "windows", from the last listing; null until then.
+let os = null, powering = false, poweredAt = 0;
 const stopping = new Set();
+const OS_NAMES = { nixos: "NixOS", windows: "Windows" };
 
 function show() {
   const waking = !ready && Date.now() - wokenAt < 120000;
-  $("pc").textContent = ready ? "起動しています" : waking ? "起動を待っています…" : "応答がありません";
+  $("pc").textContent = ready ? (os ? `${OS_NAMES[os]} で起動しています` : "起動しています")
+    : waking ? "起動を待っています…" : "応答がありません";
   $("wake").hidden = ready;
   $("wake").disabled = waking;
   $("start").disabled = !ready || starting;
   $("running").hidden = !ready;
+  $("power").hidden = !ready;
+  $("switch").hidden = !os;
+  if (os) $("switch").textContent = `${OS_NAMES[os === "nixos" ? "windows" : "nixos"]} で再起動`;
+  $("switch").disabled = $("poweroff").disabled = powering;
+}
+
+async function power(action, question, done) {
+  if (!confirm(`${question}起動中の Remote Control はすべて終了します。`)) return;
+  powering = true;
+  show();
+  try {
+    await post("/power", { action });
+    $("msg").textContent = done;
+    $("open").hidden = true;
+    // The PC still answers for a few seconds: take no notice of it until it
+    // has gone, and wait for it to come back after a reboot.
+    ready = false;
+    os = null;
+    poweredAt = Date.now();
+    wokenAt = action === "switch-os" ? poweredAt : 0;
+  } catch (e) {
+    $("msg").textContent = e.message;
+  }
+  powering = false;
+  show();
 }
 
 async function post(path, body) {
@@ -48,13 +77,16 @@ async function refresh() {
     const r = await fetch("/list");
     const reply = await r.json();
     if (!r.ok) throw new Error(reply.error);
+    os = reply.os;
     showList(reply.running);
   } catch (e) {
+    os = null;
     $("list").replaceChildren();
     $("note").textContent = `一覧を取得できません: ${e.message}`;
   }
   listedAt = Date.now();
   listing = false;
+  show();
 }
 
 async function stop({ name, busy }, button) {
@@ -77,7 +109,7 @@ async function stop({ name, busy }, button) {
 async function poll() {
   if (!document.hidden) {
     try {
-      ready = (await (await fetch("/status")).json()).ready;
+      ready = (await (await fetch("/status")).json()).ready && Date.now() - poweredAt > 30000;
       show();
       // Each listing is an SSH login, so ask less often than for the status.
       if (ready && Date.now() - listedAt > 15000) refresh();
@@ -100,6 +132,13 @@ $("wake").onclick = async () => {
     $("msg").textContent = e.message;
   }
 };
+
+$("switch").onclick = () => {
+  const other = OS_NAMES[os === "nixos" ? "windows" : "nixos"];
+  power("switch-os", `${other} で再起動しますか？`, `${other} で再起動しています…`);
+};
+
+$("poweroff").onclick = () => power("poweroff", "PC の電源を切りますか？", "電源を切りました。");
 
 $("form").onsubmit = async (event) => {
   event.preventDefault();
