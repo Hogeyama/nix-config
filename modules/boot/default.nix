@@ -10,6 +10,12 @@
       "uhid"
       "vfio-pci"
     ];
+    # The RTC keeps local time for Windows. systemd shifts the clock by the
+    # zone offset once, when it starts after the initrd; rtc_cmos, loaded
+    # later by udev, then reset the clock from the RTC read as UTC, 9 hours
+    # ahead until NTP caught up, and TOTP logins from the Pi failed meanwhile.
+    # Loading it in the initrd puts the shift after it.
+    initrd.kernelModules = [ "rtc_cmos" ];
     # Cap NVMe APST at PS3. On the Crucial T500 that holds /, exiting PS4 costs
     # 19.9ms after 5s idle, while PS3 costs 2.7ms and still drops to 25mW;
     # 10000 admits PS3 and excludes PS4 on that drive. Measured QD1 4K random
