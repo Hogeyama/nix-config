@@ -179,8 +179,9 @@ in
         RuntimeDirectory = unit name;
         RuntimeDirectoryMode = "0700";
         ExecStartPre = "${pkgs.coreutils}/bin/touch ${stateDir name}/started";
-        # A login shell, for the PATH that the user's tools are on.
-        ExecStart = "${pkgs.bash}/bin/bash -lc 'exec claude remote-control --name ${name} --spawn=same-dir --settings ${settings name}'";
+        # A login shell, for the PATH that the user's tools are on. Only zsh
+        # puts ~/.local/bin, where the native installer puts claude, on it.
+        ExecStart = "${pkgs.bash}/bin/bash -lc 'PATH=$HOME/.local/bin:$PATH exec claude remote-control --name ${name} --spawn=same-dir --settings ${settings name}'";
         # Whatever the hooks say, never longer than this.
         RuntimeMaxSec = "12h";
       };
