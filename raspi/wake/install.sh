@@ -32,7 +32,8 @@ printf '%s\n' "$keys" | sed "s/^/$pc /" > "$state/known_hosts"
 chmod 644 "$state/known_hosts"
 
 systemctl daemon-reload
-systemctl enable --quiet claude-wake.socket
+# reenable drops a link left in another unit's .wants by an older version.
+systemctl reenable --quiet claude-wake.socket
 systemctl stop claude-wake.service
 systemctl restart claude-wake.socket
 echo "listening: http://10.8.0.1:8080/ (WireGuard only)"
