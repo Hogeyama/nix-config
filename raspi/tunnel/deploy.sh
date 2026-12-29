@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Deploy v6mig-ipip to the Raspberry Pi that terminates the tunnel, over SSH.
 #
-#   raspi/tunnel/deploy.sh [-t TOOL_DIR] [-c CONFIG] [-w WAN_IF] [HOST]
+#   raspi/tunnel/deploy.sh [-t TOOL_DIR] [HOST]
 #
 # Installs the tool and its systemd unit from TOOL_DIR, a checkout of
 # v6mig-ipip (default ~/repo/v6mig-ipip), and the nftables ruleset and the
@@ -10,18 +10,16 @@
 #   - the service is restarted only when the tool, unit or config changed;
 #   - a changed ruleset is applied with a 60 s automatic rollback that is
 #     cancelled only after a fresh SSH connection succeeds.
-# The config (it holds the credentials) is sent only with -c; WAN_IF in it is
-# replaced by -w (default wlan0).
+# The config comes from secrets/v6mig-ipip.conf, decrypted with this PC's SSH
+# host key.
 set -euo pipefail
 
-usage() { sed -n '2,15s/^# \{0,1\}//p' "$0"; exit "${1:-0}"; }
+usage() { sed -n '2,14s/^# \{0,1\}//p' "$0"; exit "${1:-0}"; }
 
-tool_dir=$HOME/repo/v6mig-ipip config="" wan_if="wlan0"
-while getopts "t:c:w:h" opt; do
+tool_dir=$HOME/repo/v6mig-ipip
+while getopts "t:h" opt; do
   case $opt in
     t) tool_dir=$OPTARG ;;
-    c) config=$OPTARG ;;
-    w) wan_if=$OPTARG ;;
     h) usage ;;
     *) usage 2 ;;
   esac
@@ -31,9 +29,12 @@ host=${1:-raspi}
 
 here=$(cd "$(dirname "$0")" && pwd)
 files=("$tool_dir/v6mig_ipip.py" "$tool_dir/v6mig-ipip.service" "$here/nftables.conf" "$here/sysctl.conf")
-for f in "${files[@]}" ${config:+"$config"}; do
+for f in "${files[@]}"; do
   [[ -f $f ]] || { echo "$f not found (set the v6mig-ipip checkout with -t)" >&2; exit 1; }
 done
+
+config=$(SOPS_AGE_KEY=$(sudo ssh-to-age -private-key -i /etc/ssh/ssh_host_ed25519_key) \
+  sops decrypt "$here/../../secrets/v6mig-ipip.conf")
 
 stage=$(ssh "$host" mktemp -d)
 trap 'ssh "$host" rm -rf "$stage" 2>/dev/null || true' EXIT
@@ -41,10 +42,8 @@ trap 'ssh "$host" rm -rf "$stage" 2>/dev/null || true' EXIT
 log() { printf '\033[1m==> %s\033[0m\n' "$*"; }
 
 log "copying files to $host:$stage"
-if [[ -n $config ]]; then
-  # shellcheck disable=SC2029  # $stage is the remote path, expanded here on purpose
-  sed "s/^WAN_IF=.*/WAN_IF=$wan_if/" "$config" | ssh "$host" "umask 077; cat > $stage/v6mig-ipip.conf"
-fi
+# shellcheck disable=SC2029  # $stage is the remote path, expanded here on purpose
+printf '%s\n' "$config" | ssh "$host" "umask 077; cat > $stage/v6mig-ipip.conf"
 scp -q "${files[@]}" "$host:$stage/"
 
 # Install changed files; print "restart" if the service needs it, "nft" if the
@@ -69,10 +68,7 @@ fi
 if install_if_changed "$stage/sysctl.conf" /etc/sysctl.d/90-v6mig-ipip.conf 644; then
   sudo sysctl --quiet --load /etc/sysctl.d/90-v6mig-ipip.conf
 fi
-if [[ -f $stage/v6mig-ipip.conf ]]; then
-  install_if_changed "$stage/v6mig-ipip.conf" /etc/v6mig-ipip.conf 600 && restart=1
-fi
-[[ -f /etc/v6mig-ipip.conf ]] || { echo "  /etc/v6mig-ipip.conf is missing; rerun with -c" >&2; exit 1; }
+install_if_changed "$stage/v6mig-ipip.conf" /etc/v6mig-ipip.conf 600 && restart=1
 ((restart)) && echo restart
 sudo cmp -s "$stage/nftables.conf" /etc/nftables.conf || echo nft
 true

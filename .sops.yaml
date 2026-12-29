@@ -27,3 +27,9 @@ creation_rules:
       - age:
           - *home
           - *homewin
+  # The tunnel's config, with its password. raspi/tunnel/deploy.sh sends it.
+  - path_regex: secrets/v6mig-ipip\.conf
+    key_groups:
+      - age:
+          - *home
+          - *homewin

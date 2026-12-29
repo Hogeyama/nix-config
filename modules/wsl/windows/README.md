@@ -1,13 +1,13 @@
-# Windows 側の準備
+# Windows の準備
 
-デュアルブートの Windows でも、Pi の wake ページから Claude Remote Control を使えるようにします。NixOS-WSL の sshd が、Windows と同じアドレスで応答します。**まだ実機で試していません。**
+Windows で起動しているときも、wake ページから Claude Remote Control を使えるようにする。
 
-1. WSL を使うユーザーで、管理者の PowerShell から実行する。Windows の OpenSSH サーバーが動いていれば止める。
+1. Windows の OpenSSH サーバーを止め、管理者の PowerShell で実行する。
 
    ```powershell
-   powershell -ExecutionPolicy Bypass -File setup.ps1 -Distro NixOS
+   powershell -ExecutionPolicy Bypass -File setup.ps1
    ```
-2. WSL の `~/nix-config` で `env.nix` を `isWsl = true` にして `nixos-rebuild switch` する。`~/repo` を作り、`claude` にログインする。SSH の鍵と TOTP のシークレットは sops から入る。
-3. Windows を再起動し、**ログインしないまま** wake ページに Windows と出るか確かめる。出なければ、ログイン前に WSL が起動していない。
+2. WSL で `env.nix` を `isWsl = true` にして `nixos-rebuild switch` する。`~/repo` を作り、`claude` にログインする。
+3. Windows を再起動し、ログインせずに wake ページを開く。PC の OS が Windows と出れば成功。
 
-wake ページから電源を切るか OS を切り替えると、保存していない Windows の作業は失われます。
+wake ページで電源オフか OS の切り替えを押すと、Windows は開いているアプリを強制終了する。
