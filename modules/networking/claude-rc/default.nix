@@ -1,5 +1,5 @@
-# Claude Remote Control, started on demand from the Raspberry Pi's web page
-# (raspi/wake) and stopped from there or once it is no longer used.
+# Claude Remote Control, started on demand from the Raspberry Pi's wake page and
+# stopped from there or once it is no longer used.
 #
 # Nothing here starts at boot. As hogeyama, the page's SSH key may run only the
 # start command below, and ssh-from-pi.nix makes it need a TOTP code as well.
@@ -16,7 +16,7 @@ let
   user = "hogeyama";
   ctlUser = "claude-rc-ctl";
   home = config.users.users.${user}.home;
-  # Public key of claude-wake on the Pi; raspi/wake/install.sh prints it.
+  # Public key of claude-wake on the Pi; the wake page's install.sh prints it.
   wakeKey = lib.trim (builtins.readFile ./claude-wake.pub);
   dirs = {
     nix-config = "${home}/nix-config";

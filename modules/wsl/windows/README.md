@@ -36,7 +36,7 @@ Wake-on-LAN で起動すると、systemd-boot の既定どおりまず NixOS が
 5. Pi に WSL のホスト鍵を登録する。WSL と NixOS ではホスト鍵が違います。
    - WSL で `cat /etc/ssh/ssh_host_ed25519_key.pub` を表示する
    - Pi のユーザーの `~/.ssh/known_hosts` に `192.168.11.4 ssh-ed25519 AAAA…` の形で 1 行追加する
-   - Pi で `sudo raspi/wake/install.sh` を実行し直す。両方の鍵が claude-wake に渡ります
+   - Pi で wake ページの `sudo ./install.sh` を実行し直す。両方の鍵が claude-wake に渡ります
 6. Windows を再起動し、ログインしないまま Pi から `sudo -u claude-wake ssh … claude-rc-ctl@192.168.11.4 list` を実行して確認する。
 
 ## 未確認のこと
