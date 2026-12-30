@@ -29,6 +29,7 @@ rec {
           extraGroups = [ "wheel" "networkmanager" "docker" ];
           hashedPasswordFile = config.sops.secrets.login-password.path;
           shell = pkgs.zsh;
+          linger = true; # ログインしていなくても user service を動かす（phone-review など）
         };
       };
       groups = {
